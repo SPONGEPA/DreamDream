@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24ad81639367c984c9763477d6c6e3cf, type: 3}
+  m_Name: TwinOrbit
+  m_EditorClassIdentifier: 
+  delay: 0.35
+  fireRate: 1.6
+  waveCount: 3
+  loop: 0
+  layers:
+  - layerName: "\u53CC\u661F \xB7 \u987A\u65CB"
+    anchor: 0
+    areaRadius: 1.8
+    warningSeconds: 1.5
+    areaDamage: 12
+    bulletId: 20
+    lifetime: 4.2
+    bulletPrefab: {fileID: 0}
+    speedOverride: 4.6
+    belong: 0
+    shape: 1
+    count: 5
+    rows: 1
+    cols: 1
+    originOffset: {x: 0, y: 0.5, z: 0}
+    radius: 1.2
+    spacing: 0.5
+    baseAngle: 0
+    angleRange: 60
+    spinPerWave: 13
+  - layerName: "\u53CC\u661F \xB7 \u9006\u65CB"
+    anchor: 0
+    areaRadius: 1.8
+    warningSeconds: 1.5
+    areaDamage: 12
+    bulletId: 20
+    lifetime: 4.2
+    bulletPrefab: {fileID: 0}
+    speedOverride: 3.4
+    belong: 0
+    shape: 1
+    count: 5
+    rows: 1
+    cols: 1
+    originOffset: {x: 0, y: 0.5, z: 0}
+    radius: 1.2
+    spacing: 0.5
+    baseAngle: 36
+    angleRange: 60
+    spinPerWave: -13

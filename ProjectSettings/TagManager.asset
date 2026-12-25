@@ -4,20 +4,20 @@
 TagManager:
   serializedVersion: 2
   tags:
+  - land
   - wall
-  - NUC
-  - bullet
+  - cockroach
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - land
   - Water
   - UI
-  - Bullet
-  - NUC
-  - Player
-  - 
+  - player
+  - Wall
+  - bullet
+  - cockroach
   - 
   - 
   - 
@@ -43,7 +43,4 @@ TagManager:
   m_SortingLayers:
   - name: Default
     uniqueID: 0
-    locked: 0
-  - name: New Layer 1
-    uniqueID: 1041858641
     locked: 0

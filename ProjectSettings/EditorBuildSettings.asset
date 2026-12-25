@@ -6,16 +6,32 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/ReadyScene.unity
-    guid: 2cda990e2423bbf4892e6590ba056729
+    path: Assets/Scenes/StartState.unity
+    guid: cec46a0a501893a40bbfbdd95aaa2722
   - enabled: 1
-    path: Assets/Scenes/StartScene.unity
-    guid: ed8c763587c4c2a458711a1cbdb41ab8
+    path: Assets/Scenes/WeaponState.unity
+    guid: 99c9720ab356a0642a771bea13969a05
   - enabled: 1
-    path: Assets/Scenes/GameScene.unity
-    guid: e225283bd7939f644bf87ad0d1362249
+    path: Assets/Scenes/BattleState_test.unity
+    guid: 2175a5b71aa77954b9313c8c27818f8d
   - enabled: 1
-    path: Assets/Scenes/CheckoutScene.unity
-    guid: c5976b03d3732124e853e79726b5d971
+    path: Assets/Scenes/BattleState.unity
+    guid: eec2bf75e59ba9549930fb5597565c88
+  - enabled: 1
+    path: Assets/Scenes/CharactorState.unity
+    guid: ca51b570e174f2f4ebaba1fe26d0fcfa
+  - enabled: 1
+    path: Assets/Scenes/MainMenuState.unity
+    guid: 9bcc77d7b52de2f4d836e0b6b724a236
+  - enabled: 1
+    path: Assets/Scenes/MapState.unity
+    guid: 2cec312532bca3148afcc1f26f93261e
+  - enabled: 1
+    path: Assets/Scenes/SelectState.unity
+    guid: 7916f3d7e1a70174aab07770ecdb4552
+  - enabled: 1
+    path: Assets/Scenes/GameOverState.unity
+    guid: 2ae8eed0bea4f874eb4c6db087027b19
   m_configObjects:
-    com.unity.input.settings: {fileID: 11400000, guid: 848f4c74b1683544999587ce9c705fb4, type: 2}
+    com.unity.input.settings: {fileID: 11400000, guid: f349016429b10a549a462e83c8f7e0cc,
+      type: 2}

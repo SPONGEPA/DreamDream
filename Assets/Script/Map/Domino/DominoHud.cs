@@ -1,0 +1,194 @@
+using Script.Charactor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Script.Map.Domino
+{
+    /// <summary>
+    /// 多米诺关卡的专属 HUD（策划案 §9）。
+    ///
+    /// 挂在 <see cref="DominoRuntimeHost"/> 上，运行时把控件加到 <c>MapSceneBuilder</c>
+    /// 已经生成好的 Canvas 下，不需要任何 UI 预制体：
+    ///   * 大号倒计时（&lt; 30s 变红 + 心跳缩放）
+    ///   * 链条状态：当前路线、已放牌数、场上直立牌数
+    ///   * 技能冷却与反馈文案
+    /// </summary>
+    public class DominoHud : MonoBehaviour
+    {
+        private DominoRuleHandler _handler;
+        private Text _timerText;
+        private Text _chainText;
+        private Text _skillText;
+        private DominoSkillController _skill;
+        private float _heartbeat;
+
+        private static readonly Color Normal = new Color(1f, 0.97f, 0.9f);
+        private static readonly Color Danger = new Color(1f, 0.35f, 0.3f);
+
+        public void Bind(DominoRuleHandler handler)
+        {
+            _handler = handler;
+            BuildUI();
+        }
+
+        private void BuildUI()
+        {
+            Canvas canvas = FindCanvas();
+            if (canvas == null)
+            {
+                Debug.LogWarning("[DominoHud] 场景里没有 Canvas，跳过 HUD 生成。");
+                return;
+            }
+
+            if (canvas.TryGetComponent<Script.IManager.BattlePanel>(out var panel))
+            {
+                _timerText = panel.timer;
+                _chainText = panel.chain;
+                _skillText = panel.dominoSkill;
+                return;
+            }
+            Font font = Resources.Load<Font>("UI/DreamMenu/DreamChinese");
+
+            _timerText = CreateText(canvas.transform, "dominoTimerUI", font, 64,
+                new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(520f, 90f), TextAnchor.UpperCenter);
+
+            _chainText = CreateText(canvas.transform, "dominoChainUI", font, 22,
+                new Vector2(0.5f, 1f), new Vector2(0f, -118f), new Vector2(720f, 60f), TextAnchor.UpperCenter);
+
+            _skillText = CreateText(canvas.transform, "dominoSkillUI", font, 22,
+                new Vector2(0f, 0f), new Vector2(40f, 96f), new Vector2(760f, 70f), TextAnchor.LowerLeft);
+        }
+
+        private static Canvas FindCanvas()
+        {
+            GameObject go = GameObject.Find("Canvas");
+            if (go != null)
+            {
+                Canvas c = go.GetComponent<Canvas>();
+                if (c != null) return c;
+            }
+
+            return Object.FindObjectOfType<Canvas>();
+        }
+
+        private static Text CreateText(Transform parent, string objectName, Font font, int size,
+            Vector2 anchor, Vector2 anchoredPosition, Vector2 sizeDelta, TextAnchor alignment)
+        {
+            GameObject go = new GameObject(objectName, typeof(RectTransform), typeof(Text));
+            RectTransform rect = go.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = new Vector2(anchor.x, anchor.y);
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = sizeDelta;
+
+            Text text = go.GetComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.color = Normal;
+            text.alignment = alignment;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        private void LateUpdate()
+        {
+            if (_handler == null) return;
+
+            UpdateTimer();
+            UpdateChain();
+            UpdateSkill();
+
+#if UNITY_EDITOR
+            _handler.DebugDrawGraph();
+#endif
+        }
+
+        private void UpdateTimer()
+        {
+            if (_timerText == null) return;
+
+            float remain = _handler.RemainTime;
+            int minutes = Mathf.FloorToInt(remain / 60f);
+            int seconds = Mathf.FloorToInt(remain % 60f);
+            _timerText.text = $"{minutes:00}:{seconds:00}";
+
+            bool danger = remain < 30f;
+            _timerText.color = danger ? Danger : Normal;
+
+            // 倒计时 < 30s 时跟着心跳缩放，制造压迫感。
+            if (danger)
+            {
+                _heartbeat += Time.deltaTime * 6f;
+                float scale = 1f + Mathf.Abs(Mathf.Sin(_heartbeat)) * 0.12f;
+                _timerText.transform.localScale = Vector3.one * scale;
+            }
+            else
+            {
+                _timerText.transform.localScale = Vector3.one;
+            }
+        }
+
+        private void UpdateChain()
+        {
+            if (_chainText == null) return;
+
+            DominoDreamer dreamer = _handler.Dreamer;
+            string routeInfo = _handler.ReplicaRoute ?? "路线：--";
+            if (!_handler.Replica && dreamer != null && dreamer.ActiveRoute != null)
+            {
+                DominoRouteRuntime route = dreamer.ActiveRoute;
+                int filled = 0;
+                foreach (DominoPiece p in route.occupancy)
+                {
+                    if (p != null) filled++;
+                }
+
+                routeInfo = $"路线 {route.index + 1}/{dreamer.Routes.Count}   立牌 {filled}/{route.SlotCount}";
+            }
+
+            string status = _handler.Cascading
+                ? "<链条已连通，连锁演出中>"
+                : (_handler.ChainConnected ? "<链条已连通>" : "链条未连通");
+
+            _chainText.text = $"{routeInfo}\n{status}   ·   场上直立 {_handler.StandingCount}/{_handler.dominoMax}";
+            _chainText.color = _handler.Cascading ? new Color(1f, 0.9f, 0.4f) : Normal;
+        }
+
+        private void UpdateSkill()
+        {
+            if (_skillText == null) return;
+
+            var online = DreamDreamGame.Active?.Online;
+            if (online != null)
+            {
+                _skillText.text = online.SkillStatus;
+                return;
+            }
+            if (_skill == null) _skill = FindSkillController();
+
+            int race = 1;
+            if (_skill != null)
+            {
+                ICharacter owner = _skill.GetComponent<ICharacter>();
+                if (owner != null) race = owner.GetRace();
+            }
+
+            string line = race == 2
+                ? $"[Q] 蛮力推倒　冷却 {_handler.PushCooldownLeft:F0}s　生效距离 {_handler.pushRange:F1}"
+                : $"[Q] 黄金骨牌　冷却 {_handler.GoldenCooldownLeft:F0}s　场上 {_handler.GoldenAlive}/{_handler.goldenMax}";
+
+            string feedback = _skill != null ? _skill.LastFeedback : "";
+            _skillText.text = string.IsNullOrEmpty(feedback) ? line : line + "\n" + feedback;
+        }
+
+        private static DominoSkillController FindSkillController()
+        {
+            var local = DreamDreamGame.Active?.LocalCharacter;
+            return local != null ? local.GetComponent<DominoSkillController>() : null;
+        }
+    }
+}

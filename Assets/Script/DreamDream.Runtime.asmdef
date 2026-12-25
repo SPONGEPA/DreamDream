@@ -1,0 +1,22 @@
+{
+    "name": "DreamDream.Runtime",
+    "rootNamespace": "Script",
+    "references": [
+        "DreamDream.Domino.Core",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.Timeline",
+        "Unity.Mathematics",
+        "Unity.VisualScripting.Core",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

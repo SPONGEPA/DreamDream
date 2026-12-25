@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5c68cc4cb849cc4283e13550ce8b7f2, type: 3}
+  m_Name: CharacterConfigTable
+  m_EditorClassIdentifier: 
+  characters:
+  - id: 1
+    characterName: Light
+    description: "\u68A6\u5929\u4F7F\u00B7\u5149\uFF1A\u624B\u6301\u5149\u76FE\uFF0C\u64C5\u957F\u6E05\u573A\u3002"
+    race: 1
+    hp: 100
+    speed: 5
+    prefabPath: Prefab/Character/Light
+    iconSpritePath: 
+    defaultWeaponId: 2
+  - id: 2
+    characterName: Gale
+    description: "梦恶魔·狂风恶魔：白发与青色风纹是他的印记。"
+    race: 2
+    hp: 100
+    speed: 5
+    prefabPath: Prefab/Character/Gale
+    iconSpritePath:
+    defaultWeaponId: 2

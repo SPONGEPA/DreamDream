@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 56a9ab7bc89247468bce388b4f044570
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - m_GameObject: {instanceID: 0}
+  - m_Dreamer: {instanceID: 0}
+  - cockroachPrefab: {fileID: 6848043380191410303, guid: fea82bdbef1cd544f863a3c55408372e,
+      type: 3}
+  - cockRoachNumUI: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
