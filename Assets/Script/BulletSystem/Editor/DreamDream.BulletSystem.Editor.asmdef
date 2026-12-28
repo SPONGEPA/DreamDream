@@ -1,0 +1,26 @@
+﻿{
+    "name": "DreamDream.BulletSystem.Editor",
+    "rootNamespace": "Script",
+    "references": [
+        "DreamDream.Runtime",
+        "DreamDream.Domino.Core",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "Unity.Timeline",
+        "Unity.Timeline.Editor",
+        "Unity.Mathematics",
+        "Unity.VisualScripting.Core",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

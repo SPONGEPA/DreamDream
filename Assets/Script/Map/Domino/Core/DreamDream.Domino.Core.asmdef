@@ -1,0 +1,14 @@
+{
+    "name": "DreamDream.Domino.Core",
+    "rootNamespace": "Script.Map.Domino",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

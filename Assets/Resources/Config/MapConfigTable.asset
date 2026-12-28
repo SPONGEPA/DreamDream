@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46bca8c64ddc6194f97bd44b87df6b0e, type: 3}
+  m_Name: MapConfigTable
+  m_EditorClassIdentifier: 
+  maps:
+  - id: 1
+    mapName: CockroachesSea
+    displayName: "\u87D1\u8783\u6D77"
+    description: "\u68A6\u5883\u91CC\u6E17\u51FA\u7684\u87D1\u8783\u6B63\u5728\u4E0D\u65AD\u7E41\u6B96\uFF0C\u6E05\u5E72\u51C0\u5B83\u4EEC\u624D\u80FD\u9192\u6765\u3002"
+    dreamerPrefabPath: Prefab/Dreamer/CockroachesSeaDreamer
+    iconSpritePath: 
+    ruleHandlerTypeName: Script.Map.CockroachesSeaRuleHandler
+    missions:
+    - race: 1
+      description: "\u6D88\u706D\u6240\u6709\u87D1\u8783\uFF0C\u5E76\u4FDD\u6301\u573A\u4E0A\u65E0\u87D1\u8783
+        10 \u79D2\u3002"
+      goalType: 2
+      goalValue: 10
+      failValue: 15
+    - race: 2
+      description: "\u8BA9\u87D1\u8783\u6570\u91CF\u8FBE\u5230 15 \u53EA\u3002"
+      goalType: 1
+      goalValue: 15
+      failValue: -1
+    arena:
+      artPrefabPath: Prefab/Map/CockroachesSea
+      artPrefabPosition: {x: 0, y: 0, z: 0}
+      artPrefabRotationY: 0
+      artPrefabScale: 1
+      buildWhiteBoxField: 0
+      skyboxMaterialPath: 
+      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      buildLight: 1
+      lightColor: {r: 1, g: 1, b: 1, a: 1}
+      lightIntensity: 1.1
+      lightRotation: {x: 50, y: -30, z: 0}
+      fieldSize: 40
+      wallHeight: 6
+      wallThickness: 1
+      groundColor: {r: 0.26, g: 0.26, b: 0.3, a: 1}
+      wallColor: {r: 0.55, g: 0.55, b: 0.62, a: 1}
+      playerNum: 1
+      playerSpawnDistance: 10
+      dreamerSpawnPosition: {x: 0, y: 2.9, z: 10}
+      dreamerShotPosition: {x: 0, y: 2.9, z: 10}
+      enemySpawnPointNum: 6
+      enemySpawnRadius: 14
+      cameraOffset: {x: 0, y: 22, z: -14}
+      cameraPitch: 58
+      buildDifficultyButtons: 1
+  - id: 4
+    mapName: Domino
+    displayName: "\u591A\u7C73\u8BFA\u9AA8\u724C"
+    description: "\u505A\u68A6\u4EBA\u5728\u4E66\u684C\u4E0A\u4E0D\u65AD\u9648\u5217\u9AA8\u724C\uFF1A\u68A6\u5929\u4F7F\u8981\u8BA9\u724C\u94FE\u63A8\u5012\u6700\u5927\u7684\u90A3\u5F20\u724C\uFF0C\u68A6\u6076\u9B54\u8981\u5728\u9650\u65F6\u5185\u963B\u6B62\u5B83\u3002"
+    dreamerPrefabPath: 
+    iconSpritePath: 
+    ruleHandlerTypeName: Script.Map.Domino.DominoRuleHandler
+    missions:
+    - race: 1
+      description: "\u62A4\u4F4F\u724C\u9635\u5E76\u8865\u4E0A\u7F3A\u53E3\uFF0C\u8BA9\u9AA8\u724C\u94FE\u4ECE\u8D77\u59CB\u724C\u4E00\u76F4\u63A8\u5012\u6700\u7EC8\u724C\u3002[Q]
+        \u653E\u7F6E\u9EC4\u91D1\u9AA8\u724C\u3002"
+      goalType: 0
+      goalValue: 0
+      failValue: -1
+    - race: 2
+      description: "\u62C6\u6389\u5173\u952E\u4E2D\u6BB5\u724C\uFF0C\u62D6\u5230\u65F6\u95F4\u8017\u5C3D\u3002[Q]
+        \u8DDD\u79BB\u5185\u86EE\u529B\u63A8\u5012\u3002"
+      goalType: 3
+      goalValue: 240
+      failValue: -1
+    arena:
+      artPrefabPath: Prefab/Map/Domino
+      artPrefabPosition: {x: 0, y: 0, z: 0}
+      artPrefabRotationY: 0
+      artPrefabScale: 1
+      buildWhiteBoxField: 0
+      skyboxMaterialPath: 
+      ambientColor: {r: 0.42, g: 0.4, b: 0.46, a: 1}
+      buildLight: 1
+      lightColor: {r: 1, g: 0.96, b: 0.88, a: 1}
+      lightIntensity: 1.15
+      lightRotation: {x: 55, y: -25, z: 0}
+      fieldSize: 46
+      wallHeight: 3
+      wallThickness: 1
+      groundColor: {r: 0.36, g: 0.27, b: 0.19, a: 1}
+      wallColor: {r: 0.24, g: 0.17, b: 0.12, a: 1}
+      playerNum: 1
+      playerSpawnDistance: 18
+      dreamerSpawnPosition: {x: 0, y: 0, z: -30}
+      dreamerShotPosition: {x: 0, y: 0, z: -30}
+      enemySpawnPointNum: 4
+      enemySpawnRadius: 16
+      cameraOffset: {x: 0, y: 26, z: -19}
+      cameraPitch: 56
+      buildDifficultyButtons: 1
+    parameters:
+    - field: placeInterval
+      value: "4"
+    - field: dominoMax
+      value: "120"
+    - field: timeLimit
+      value: "240"
+    - field: enableRival
+      value: "true"
+  - id: 2
+    mapName: BlackAndWhite
+    displayName: "\u9ED1\u767D\u683C"
+    description: "\u8E29\u4EAE\u6240\u6709\u683C\u5B50\uFF0C\u628A\u68A6\u5883\u6DC2\u6210\u5355\u4E00\u989C\u8272\u3002"
+    dreamerPrefabPath: 
+    iconSpritePath: 
+    ruleHandlerTypeName: Script.Map.BlackAndWhite.BlackAndWhiteRuleHandler
+    missions:
+    - race: 0
+      description: "\u628A\u5168\u90E8\u683C\u5B50\u8E29\u6210\u540C\u4E00\u989C\u8272\u3002"
+      goalType: 0
+      goalValue: 0
+      failValue: -1
+    arena:
+      artPrefabPath: Prefab/Map/BlackAndWhite/BlackAndWhite
+      artPrefabPosition: {x: 0, y: 3, z: 0}
+      artPrefabRotationY: 0
+      artPrefabScale: 1
+      buildWhiteBoxField: 0
+      skyboxMaterialPath: 
+      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      buildLight: 1
+      lightColor: {r: 1, g: 1, b: 1, a: 1}
+      lightIntensity: 1.1
+      lightRotation: {x: 50, y: -30, z: 0}
+      fieldSize: 40
+      wallHeight: 6
+      wallThickness: 1
+      groundColor: {r: 0.26, g: 0.26, b: 0.3, a: 1}
+      wallColor: {r: 0.55, g: 0.55, b: 0.62, a: 1}
+      playerNum: 1
+      playerSpawnDistance: 10
+      dreamerSpawnPosition: {x: 0, y: 2.9, z: 10}
+      dreamerShotPosition: {x: 0, y: 2.9, z: 10}
+      enemySpawnPointNum: 6
+      enemySpawnRadius: 14
+      cameraOffset: {x: 0, y: 22, z: -14}
+      cameraPitch: 58
+      buildDifficultyButtons: 1
+  - id: 3
+    mapName: Climbing
+    displayName: "\u6500\u722C"
+    description: "\u5728\u6869\u5B50\u4E4B\u95F4\u817E\u632A\uFF0C\u5148\u628A\u5BF9\u624B\u6253\u4E0B\u53BB\u3002"
+    dreamerPrefabPath: 
+    iconSpritePath: 
+    ruleHandlerTypeName: Script.Map.Climbing.ClimbingRuleHandler
+    missions:
+    - race: 0
+      description: "\u51FB\u8D25\u5BF9\u624B\u3002"
+      goalType: 0
+      goalValue: 0
+      failValue: -1
+    arena:
+      artPrefabPath: 
+      artPrefabPosition: {x: 0, y: 0, z: 0}
+      artPrefabRotationY: 0
+      artPrefabScale: 1
+      buildWhiteBoxField: 1
+      skyboxMaterialPath: 
+      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      buildLight: 1
+      lightColor: {r: 1, g: 1, b: 1, a: 1}
+      lightIntensity: 1.1
+      lightRotation: {x: 50, y: -30, z: 0}
+      fieldSize: 40
+      wallHeight: 6
+      wallThickness: 1
+      groundColor: {r: 0.26, g: 0.26, b: 0.3, a: 1}
+      wallColor: {r: 0.55, g: 0.55, b: 0.62, a: 1}
+      playerNum: 1
+      playerSpawnDistance: 10
+      dreamerSpawnPosition: {x: 0, y: 2.9, z: 10}
+      dreamerShotPosition: {x: 0, y: 2.9, z: 10}
+      enemySpawnPointNum: 6
+      enemySpawnRadius: 14
+      cameraOffset: {x: 0, y: 22, z: -14}
+      cameraPitch: 58
+      buildDifficultyButtons: 1

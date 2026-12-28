@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6322f12d67ef8442a0d0a6e9b5c5d19, type: 3}
+  m_Name: DominoRouteTable
+  m_EditorClassIdentifier: 
+  routes:
+  - routeName: Route1
+    waypoints:
+    - {x: 0, y: 0, z: -14}
+    - {x: -0.48585176, y: 0, z: -12.255362}
+    - {x: -1.4288023, y: 0, z: -10.805434}
+    - {x: -1.5822911, y: 0, z: -9.239221}
+    - {x: -0.95514655, y: 0, z: -7.791688}
+    - {x: 0.0122333765, y: 0, z: -6.509634}
+    - {x: 1.4211955, y: 0, z: -5.433673}
+    - {x: 2.6996815, y: 0, z: -4.659129}
+    - {x: 3.8634734, y: 0, z: -3.6134145}
+    - {x: 3.948277, y: 0, z: -2.1580203}
+    - {x: 3.297359, y: 0, z: -0.4695713}
+    - {x: 2.564438, y: 0, z: 0.94547725}
+    - {x: 1.4388413, y: 0, z: 2.0776198}
+    - {x: -0.084970236, y: 0, z: 3.1102347}
+    - {x: -1.2583327, y: 0, z: 4.6461983}
+    - {x: -2.5141654, y: 0, z: 6.6519856}
+    - {x: -2.8790803, y: 0, z: 8.415828}
+    - {x: -2.6777742, y: 0, z: 10.267084}
+    - {x: -1.8899012, y: 0, z: 12.259497}
+    - {x: 0, y: 0, z: 16}
+    startWeight: 1
+    spacingRatio: 0.9
+    growthMax: 1.4
+    jitter: 0.15
+  - routeName: Route2
+    waypoints:
+    - {x: 0, y: 0, z: -14}
+    - {x: 2.2040818, y: 0, z: -9.714286}
+    - {x: 3.6734695, y: 0, z: -5.4285717}
+    - {x: 4.408163, y: 0, z: -1.1428571}
+    - {x: 4.408163, y: 0, z: 3.1428578}
+    - {x: 3.6734693, y: 0, z: 7.428571}
+    - {x: 2.2040815, y: 0, z: 11.714286}
+    - {x: 0, y: 0, z: 16}
+    startWeight: 1
+    spacingRatio: 0.9
+    growthMax: 1.4
+    jitter: 0.15
+  - routeName: Route3
+    waypoints:
+    - {x: 0, y: 0, z: -14}
+    - {x: -1.96875, y: 0, z: -10.25}
+    - {x: -3.375, y: 0, z: -6.5}
+    - {x: -4.21875, y: 0, z: -2.75}
+    - {x: -4.5, y: 0, z: 1}
+    - {x: -4.21875, y: 0, z: 4.75}
+    - {x: -3.375, y: 0, z: 8.5}
+    - {x: -1.96875, y: 0, z: 12.25}
+    - {x: 0, y: 0, z: 16}
+    startWeight: 1
+    spacingRatio: 0.9
+    growthMax: 1.4
+    jitter: 0.15
+  finalWeight: 32
+  startPedestal: {x: 0, y: 0, z: -14}
+  finalPedestal: {x: 0, y: 0, z: 16}

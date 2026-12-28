@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292445c1149b56145bb300020e7c090c, type: 3}
+  m_Name: BulletConfigTable
+  m_EditorClassIdentifier: 
+  bullets:
+  - id: 1
+    bulletName: NormalBullet
+    description: "\u666E\u901A\u5B50\u5F39\uFF1A\u76F4\u7EBF\u98DE\u884C\uFF0C\u78B0\u5230\u5899\u53CD\u5F39\u4E00\u6B21\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: Bullet/rebound1
+    damage: 10
+    speed: 15
+    collisionNum: 1
+    moveType: 0
+    trackPower: 1
+  - id: 2
+    bulletName: TrackingBullet
+    description: "\u8FFD\u8E2A\u5B50\u5F39\uFF1A\u81EA\u52A8\u8FFD\u51FB\u5F02\u9635\u8425\u76EE\u6807\uFF0C\u4F24\u5BB3\u8F83\u4F4E\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: Bullet/tracking
+    damage: 6
+    speed: 10
+    collisionNum: 0
+    moveType: 1
+    trackPower: 1.5
+  - id: 3
+    bulletName: ReboundBullet
+    description: "\u5F39\u5C04\u5B50\u5F39\uFF1A\u53EF\u53CD\u5F39\u4E09\u6B21\uFF0C\u9002\u5408\u72ED\u7A84\u5730\u5F62\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: Bullet/rebound3
+    damage: 8
+    speed: 12
+    collisionNum: 3
+    moveType: 0
+    trackPower: 1
+  - id: 10
+    bulletName: DominoWhite
+    description: "\u767D\u724C\u5012\u4E0B\u7684 8 \u5411\u6563\u5C04\uFF0C\u4F4E\u901F\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: 
+    damage: 4
+    speed: 6
+    collisionNum: 0
+    moveType: 0
+    trackPower: 1
+  - id: 11
+    bulletName: DominoRed
+    description: "\u7EA2\u724C\uFF08\u7206\u88C2\uFF09\u7684\u73AF\u5F62\u7206\u53D1\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: 
+    damage: 8
+    speed: 11
+    collisionNum: 0
+    moveType: 0
+    trackPower: 1
+  - id: 12
+    bulletName: DominoBlue
+    description: "\u84DD\u724C\uFF08\u51DD\u6EDE\uFF09\u7684\u6162\u901F\u5927\u5F39\u5E55\uFF0C\u5B58\u5728\u65F6\u95F4\u957F\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: 
+    damage: 6
+    speed: 3
+    collisionNum: 2
+    moveType: 0
+    trackPower: 1
+  - id: 13
+    bulletName: DominoPurple
+    description: "\u7D2B\u724C\uFF08\u56DE\u54CD\uFF09\u7684\u53CC\u5C42\u65CB\u8F6C\u5F39\u5E55\u3002"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/FireBall
+    trailPrefabPath: 
+    explosionPrefabPath: 
+    iconSpritePath: 
+    damage: 6
+    speed: 8
+    collisionNum: 1
+    moveType: 0
+    trackPower: 1
+  - id: 20
+    bulletName: DreamStar
+    patternOnly: 1
+    description: "做梦人 · 星光。专用于弹幕模板。"
+    basePrefabPath: Prefab/Bullet/DataBulletBase
+    modelPrefabPath: Prefab/Bullet/DreamStar
+    trailPrefabPath:
+    explosionPrefabPath:
+    iconSpritePath:
+    damage: 8
+    speed: 4.4
+    collisionNum: 0
+    moveType: 0
+    trackPower: 1

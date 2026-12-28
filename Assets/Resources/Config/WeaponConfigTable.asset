@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 028aa5aac06143c4795e44f394730852, type: 3}
+  m_Name: WeaponConfigTable
+  m_EditorClassIdentifier: 
+  weapons:
+  - id: 1
+    weaponName: NormalWeapon
+    description: "\u5355\u53D1\u6B65\u67AA\uFF1A\u5C04\u901F\u5FEB\uFF0C\u5355\u53D1\u76F4\u5C04\u3002"
+    bulletId: 1
+    fireRate: 0.25
+    fireMode: 0
+    bulletNum: 1
+    fireAngle: 0
+    modelPrefabPath: 
+    muzzleEffectPath: 
+    iconSpritePath: Weapon/normalWeapon
+  - id: 2
+    weaponName: ShotGun3
+    description: "\u4E09\u8FDE\u971E\u5F39\u67AA\uFF1A\u4E00\u6B21 3 \u53D1\uFF0C45 \u5EA6\u6247\u5F62\u6563\u5C04\u3002"
+    bulletId: 1
+    fireRate: 0.5
+    fireMode: 1
+    bulletNum: 3
+    fireAngle: 45
+    modelPrefabPath: 
+    muzzleEffectPath: 
+    iconSpritePath: Weapon/shotGun3
+  - id: 3
+    weaponName: ShotGun6
+    description: "\u516D\u8FDE\u971E\u5F39\u67AA\uFF1A\u4E00\u6B21 6 \u53D1\uFF0C60 \u5EA6\u6247\u5F62\u6563\u5C04\u3002"
+    bulletId: 1
+    fireRate: 0.8
+    fireMode: 1
+    bulletNum: 6
+    fireAngle: 60
+    modelPrefabPath: 
+    muzzleEffectPath: 
+    iconSpritePath: Weapon/shotGun6
+  - id: 4
+    weaponName: TrackingGun
+    description: "\u8FFD\u8E2A\u67AA\uFF1A\u5355\u53D1\u53D1\u5C04\u8FFD\u8E2A\u5B50\u5F39\u3002"
+    bulletId: 2
+    fireRate: 0.6
+    fireMode: 0
+    bulletNum: 1
+    fireAngle: 0
+    modelPrefabPath: 
+    muzzleEffectPath: 
+    iconSpritePath: Weapon/normalWeapon
