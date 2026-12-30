@@ -127,6 +127,389 @@ namespace Tests.PlayMode
             }
         }
 
+        [TestCase("Button", "Back")]
+        [TestCase("PrimaryButton", "Berry")]
+        [TestCase("ModeButton", "Soda")]
+        [TestCase("ButtonBase", "Tab")]
+        [TestCase("ReadyCard", "Rim")]
+        [TestCase("PickCardCharacter", "Rim")]
+        [TestCase("PickCardHorizontal", "Rim")]
+        [TestCase("PickCardVertical", "Rim")]
+        public void ToyMenuButtonsKeepTheirHitArea(string part, string skin)
+        {
+            var prefab = Resources.Load<GameObject>("UI/DreamMenu/Parts/" + part);
+            Assert.IsNotNull(prefab);
+            var button = prefab.GetComponent<Button>();
+            var image = prefab.GetComponent<Image>();
+            Assert.AreSame(image, button.targetGraphic);
+            Assert.IsTrue(image.raycastTarget);
+            Assert.AreEqual(Image.Type.Sliced, image.type);
+            Assert.AreEqual(skin, image.sprite.name);
+            Assert.Greater(image.sprite.border.x, 0);
+            Assert.IsTrue(prefab.GetComponents<BaseMeshEffect>().Any(effect => effect.GetType().Name == "DreamToyButton"));
+            Assert.IsFalse(prefab.GetComponentsInChildren<Graphic>(true).Any(g => g != image && g.raycastTarget));
+        }
+
+        private static void CheckMenuBackdrop(string expected)
+        {
+            var page = GameObject.Find("DreamMenu").transform;
+            var sky = page.parent.Find("Sky").GetComponent<Image>();
+            Assert.IsNotNull(sky);
+            Assert.IsTrue(sky.isActiveAndEnabled);
+            Assert.IsFalse(sky.raycastTarget);
+            Assert.Less(sky.transform.GetSiblingIndex(), page.GetSiblingIndex());
+            Assert.AreSame(Resources.Load<Sprite>("UI/DreamMenu/Toy/" + expected), sky.sprite);
+            Assert.AreEqual(AspectRatioFitter.AspectMode.EnvelopeParent, sky.GetComponent<AspectRatioFitter>().aspectMode);
+            Canvas.ForceUpdateCanvases();
+            var bounds = sky.rectTransform.rect;
+            var parent = ((RectTransform)page.parent).rect;
+            Assert.GreaterOrEqual(bounds.width + .01f, parent.width);
+            Assert.GreaterOrEqual(bounds.height + .01f, parent.height);
+            Assert.AreEqual(16f / 9, bounds.width / bounds.height, .001f);
+            var renderer = sky.GetComponent<CanvasRenderer>();
+            Assert.IsNotNull(renderer);
+            Assert.IsFalse(renderer.cull);
+            Assert.Greater(renderer.GetInheritedAlpha(), .99f);
+            var mesh = renderer.GetMesh();
+            Assert.IsNotNull(mesh);
+            Assert.GreaterOrEqual(mesh.vertexCount, 4);
+        }
+
+        [TestCase("PopSky", 1600, 900)]
+        [TestCase("PopSoda", 1600, 900)]
+        [TestCase("PopOrbit", 1600, 900)]
+        [TestCase("StandGlow", 512, 512)]
+        [TestCase("StarGate", 1380, 1000)]
+        [TestCase("CloudStand", 540, 118)]
+        public void ToyShowcaseSpritesImportAtDesignSize(string asset, int width, int height)
+        {
+            var sprite = Resources.Load<Sprite>("UI/DreamMenu/Toy/" + asset);
+            Assert.IsNotNull(sprite);
+            Assert.AreEqual(new Vector2(width, height), sprite.rect.size);
+        }
+
+        [TestCase("CurrentHP")]
+        [TestCase("CurrentSan")]
+        public void ToyMetersKeepTheirSliderFill(string meter)
+        {
+            var panel = Resources.Load<GameObject>("UI/DreamMenu/BattlePanel");
+            var slider = panel.GetComponentsInChildren<Slider>(true).Single(s => s.name == meter);
+            var fill = slider.fillRect.GetComponent<Image>();
+            Assert.AreEqual(Image.Type.Sliced, fill.type);
+            Assert.AreEqual("HudGel", fill.sprite.name);
+            Assert.IsFalse(fill.raycastTarget);
+            var track = slider.GetComponentsInChildren<Image>(true).Single(i => i.name == "Background");
+            Assert.AreEqual("HudTrack", track.sprite.name);
+            Assert.AreEqual(Image.Type.Sliced, track.type);
+            Assert.IsFalse(track.raycastTarget);
+            Assert.IsFalse(slider.interactable);
+            Assert.AreEqual(0f, slider.value);
+            Assert.AreEqual(meter == "CurrentHP" ? 24f : 18f, slider.fillRect.parent.GetComponent<RectTransform>().rect.height);
+        }
+
+        [NUnit.Framework.Test]
+        public void GenericLightPanelsUpdateAndRespectCapacity()
+        {
+            var room = new GameObject("PanelTestRoom");
+            var group = new GameObject("LightPanels").transform;
+            group.SetParent(room.transform, false);
+            var board = new GameObject("TestBoard");
+            board.transform.SetParent(room.transform, false);
+            var lamp = new Material(Shader.Find("MyShader/LightPanel"));
+            try
+            {
+                var type = typeof(BlackAndWhiteRuleHandler).Assembly.GetType("Script.Map.BlackAndWhite.PorcelainReflection", true);
+                var collector = board.AddComponent(type);
+                var surface = board.AddComponent<MeshRenderer>();
+                var tile = Resources.Load<Material>("Prefab/Map/BlackAndWhite/TileWhite");
+                surface.sharedMaterial = tile;
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                type.GetMethod("Initialize", flags).Invoke(collector, new object[] { Vector3.zero, tile });
+                type.GetMethod("Bind", flags).Invoke(collector, new object[] { surface });
+                var update = type.GetMethod("UpdatePanels", flags);
+                var block = new MaterialPropertyBlock();
+                void CheckCount(int expected)
+                {
+                    update.Invoke(collector, null);
+                    surface.GetPropertyBlock(block);
+                    Assert.AreEqual((float)expected, block.GetFloat("_PanelCount"));
+                    Assert.IsNotNull(block.GetTexture("_ReflectedTiles"));
+                }
+                CheckCount(0);
+                var first = new GameObject("AnyName").AddComponent<MeshRenderer>();
+                first.transform.SetParent(group, false);
+                first.sharedMaterial = tile;
+                CheckCount(0);
+                first.sharedMaterial = lamp;
+                CheckCount(1);
+                var copy = Object.Instantiate(first, group);
+                CheckCount(2);
+                copy.transform.position = new Vector3(3, 7, 4);
+                lamp.SetFloat("_Intensity", 2f);
+                lamp.SetFloat("_Softness", .75f);
+                lamp.SetColor("_BaseColor", Color.green);
+                CheckCount(2);
+                Assert.AreEqual(new Vector4(3, 7, 4, 2), block.GetVectorArray("_PanelPoses")[1]);
+                Assert.AreEqual(new Vector4(0, 1, 0, .75f), block.GetVectorArray("_PanelTints")[0]);
+                first.enabled = false;
+                CheckCount(1);
+                copy.gameObject.SetActive(false);
+                CheckCount(0);
+                copy.gameObject.SetActive(true);
+                first.enabled = true;
+                lamp.SetFloat("_Intensity", 0f);
+                CheckCount(0);
+                lamp.SetFloat("_Intensity", 1f);
+                for (int i = 0; i < 7; i++) Object.Instantiate(first, group);
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(@"\[PorcelainReflection\] 灯板超过 8 块"));
+                CheckCount(8);
+                CheckCount(8);
+                group.gameObject.SetActive(false);
+                CheckCount(0);
+            }
+            finally
+            {
+                Object.Destroy(room);
+                Object.Destroy(lamp);
+            }
+        }
+
+        private static Component HudBinding(GameObject root) =>
+            root.GetComponents<MonoBehaviour>().Single(c => c.GetType().Name == "BattlePanel");
+
+        private static T HudField<T>(Component panel, string name) =>
+            (T)panel.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(panel);
+
+        [Test]
+        public void ToyPlayerMetersDistinguishWaitingEmptyAndLowHealth()
+        {
+            var root = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("UI/DreamMenu/BattlePanel"));
+            var ui = new Script.IManager.PlayerInfoUI(null);
+            try
+            {
+                var binding = HudBinding(root);
+                var panel = (hpPercent: HudField<Text>(binding, "hpPercent"), sanPercent: HudField<Text>(binding, "sanPercent"),
+                    lowHealth: HudField<Image>(binding, "lowHealth"), damageTrail: HudField<Image>(binding, "damageTrail"));
+                const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+                var sliders = root.GetComponentsInChildren<Slider>(true);
+                var hp = sliders.Single(s => s.name == "CurrentHP");
+                var san = sliders.Single(s => s.name == "CurrentSan");
+                var fill = hp.fillRect.GetComponent<Image>();
+                var normal = fill.color;
+                void Bind(int initial, float max) => ui.GetType().GetMethod("BindMeters", flags)
+                    .Invoke(ui, new object[] { hp, san, initial, max });
+                Bind(80, 0);
+                ui.SetSan_UI(50);
+                Assert.AreEqual("—", panel.sanPercent.text);
+                Assert.AreEqual(0, san.value);
+                Bind(80, 120);
+                Assert.AreEqual("—", panel.sanPercent.text);
+                ui.SetSan_UI(0);
+                Assert.AreEqual("0%", panel.sanPercent.text);
+                ui.SetSan_UI(60);
+                Assert.AreEqual(.5f, san.value);
+                Assert.AreEqual("50%", panel.sanPercent.text);
+                ui.SetHP_UI(24);
+                Assert.AreEqual(.3f, hp.value, .001f);
+                Assert.AreEqual("30%", panel.hpPercent.text);
+                Assert.IsTrue(panel.lowHealth.gameObject.activeSelf);
+                Assert.IsTrue(panel.damageTrail.enabled);
+                Assert.AreEqual(new Color32(255, 66, 104, 255), (Color32)fill.color);
+                ui.GetType().GetMethod("UpdateHealthEffects", flags).Invoke(ui, new object[] { .26f });
+                Assert.AreEqual(new Color32(255, 97, 127, 255), (Color32)fill.color);
+                Assert.IsFalse(panel.damageTrail.enabled);
+                ui.SetHP_UI(12);
+                ui.SetHP_UI(0);
+                Assert.AreEqual(0, hp.value);
+                Assert.IsFalse(panel.lowHealth.gameObject.activeSelf);
+                Assert.IsFalse(panel.damageTrail.enabled);
+                ui.SetHP_UI(80);
+                Assert.AreEqual("100%", panel.hpPercent.text);
+                Assert.AreEqual(normal, fill.color);
+                Bind(0, 0);
+                Assert.AreEqual("—", panel.hpPercent.text);
+                Assert.AreEqual(0, hp.value);
+            }
+            finally
+            {
+                ui.Release();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ToyMissionKeepsProgressIndependent()
+        {
+            var root = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("UI/DreamMenu/BattlePanel"));
+            try
+            {
+                var binding = HudBinding(root);
+                var panel = (emblem: HudField<Image>(binding, "emblem"), dawn: HudField<Sprite>(binding, "dawn"),
+                    dusk: HudField<Sprite>(binding, "dusk"), hpPercent: HudField<Text>(binding, "hpPercent"),
+                    sanPercent: HudField<Text>(binding, "sanPercent"), progress: HudField<Text>(binding, "progress"),
+                    progressBox: HudField<GameObject>(binding, "progressBox"), dominoBox: HudField<GameObject>(binding, "dominoBox"));
+                var open = binding.GetType().GetMethod("Open", BindingFlags.Instance | BindingFlags.NonPublic);
+                open.Invoke(binding, new object[] { "BlackAndWhite" });
+                var mission = panel.progressBox.transform.parent.Find("Mission");
+                Assert.IsNotNull(mission.GetComponent<CanvasGroup>());
+                Assert.IsNotNull(panel.emblem.transform.parent.GetComponent<CanvasGroup>());
+                Assert.AreEqual("HudDawn", panel.dawn.name);
+                Assert.AreEqual("HudDusk", panel.dusk.name);
+                Assert.AreSame(panel.emblem.transform.parent, panel.hpPercent.transform.parent);
+                Assert.AreSame(panel.emblem.transform.parent, panel.sanPercent.transform.parent);
+                Assert.AreSame(panel.progressBox.transform.parent, panel.progress.transform.parent);
+                Assert.IsTrue(panel.progress.enabled && panel.progressBox.activeSelf);
+                foreach (var image in root.GetComponentsInChildren<Image>(true))
+                    if (image.sprite != null && image.sprite.name.StartsWith("Hud"))
+                    {
+                        Assert.IsFalse(image.raycastTarget, image.name);
+                        Assert.IsNotNull(image.GetComponent<CanvasRenderer>(), image.name);
+                    }
+                Assert.AreEqual("HudMission", mission.Find("MissionFlag").GetComponent<Image>().sprite.name);
+                Assert.AreEqual("HudObjective", mission.Find("ObjectiveStar").GetComponent<Image>().sprite.name);
+                var intro = mission.Find("mapIntroduceUI").GetComponent<RectTransform>();
+                var goal = mission.Find("missionIntroduceUI").GetComponent<RectTransform>();
+                Assert.Greater(intro.anchoredPosition.y - intro.rect.height, goal.anchoredPosition.y);
+                open.Invoke(binding, new object[] { "Domino" });
+                Assert.IsFalse(panel.progress.enabled);
+                Assert.IsFalse(panel.progressBox.activeSelf);
+                Assert.IsTrue(panel.dominoBox.activeSelf);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ToySkillMeterFollowsCooldownAndHidesUnusedKey()
+        {
+            var root = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("UI/DreamMenu/BattlePanel"));
+            try
+            {
+                var panel = HudBinding(root);
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var update = panel.GetType().GetMethod("ShowCooldown", flags);
+                var icon = HudField<Image>(panel, "skillIcon");
+                var fill = HudField<Image>(panel, "cooldownFill");
+                var key = HudField<Text>(panel, "keyLabel");
+                var skill = HudField<Sprite>(panel, "purify");
+                void Show(float left, bool enabled) => update.Invoke(panel, new object[]
+                    { skill, left, 10f, enabled, update.GetParameters()[4].DefaultValue });
+                Show(0, true);
+                Assert.AreSame(skill, icon.sprite);
+                Assert.AreEqual("Q", key.text);
+                Assert.AreEqual(1f, fill.rectTransform.anchorMax.x);
+                Assert.AreEqual(0f, HudField<float>(panel, "pulse"));
+                Show(10, true);
+                Assert.AreEqual(0f, fill.rectTransform.anchorMax.x);
+                Show(4, true);
+                Assert.AreEqual(.6f, fill.rectTransform.anchorMax.x, .001f);
+                Show(0, true);
+                Assert.Greater(HudField<float>(panel, "pulse"), 0f);
+                Show(2, true);
+                Show(0, false);
+                Assert.IsFalse(key.enabled);
+                Assert.IsFalse(fill.enabled);
+                Show(0, true);
+                Assert.AreEqual(0f, HudField<float>(panel, "pulse"));
+                Assert.AreEqual(Vector3.one, icon.transform.localScale);
+                Assert.AreEqual("HudWatch", HudField<Image>(panel, "clockIcon").sprite.name);
+                Assert.AreEqual("HudChain", HudField<Image>(panel, "chainIcon").sprite.name);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void ToyPlatesFollowNamesAndHideOffscreen()
+        {
+            var root = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("UI/DreamMenu/BattlePanel"));
+            try
+            {
+                var panel = HudBinding(root);
+                var plates = HudField<System.Array>(panel, "onlinePlates");
+                Assert.AreEqual(4, plates.Length);
+                for (int i = 0; i < plates.Length; i++)
+                {
+                    var plate = plates.GetValue(i);
+                    var name = root.transform.Find("BattlePanel/onlineName" + (i + 1)).GetComponent<Text>();
+                    var back = name.transform.parent.Find(name.name + "Plate").GetComponent<Image>();
+                    Assert.IsFalse(back.gameObject.activeSelf);
+                    Assert.IsFalse(name.supportRichText);
+                    var place = plate.GetType().GetMethod("Place", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var badge = HudField<Sprite>(panel, "dusk");
+                    void Show(bool dead) => place.Invoke(plate, new object[] { name, badge, dead, Color.white });
+                    name.text = "P4  一二三四五六七八九十   100";
+                    name.enabled = true;
+                    name.rectTransform.anchoredPosition = new Vector2(120, -70);
+                    Show(false);
+                    Assert.IsTrue(back.gameObject.activeSelf);
+                    Assert.AreEqual(-70f, back.rectTransform.anchoredPosition.y);
+                    Assert.AreSame(badge, back.transform.GetChild(0).GetComponent<Image>().sprite);
+                    float width = back.rectTransform.sizeDelta.x;
+                    name.text = "我 · 倒地";
+                    Show(true);
+                    Assert.Less(back.rectTransform.sizeDelta.x, width);
+                    name.text = "我   84";
+                    Show(false);
+                    Assert.AreEqual("我   84", name.text);
+                    name.enabled = false;
+                    Show(false);
+                    Assert.IsFalse(back.gameObject.activeSelf);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [TestCase(true, 0, 1, "Draw")]
+        [TestCase(false, 0, 1, "Loss")]
+        [TestCase(false, 1, 1, "Win")]
+        [TestCase(false, 1, 2, "Loss")]
+        [TestCase(false, 2, 1, "Loss")]
+        [TestCase(false, 2, 2, "Win")]
+        [TestCase(false, 2, 0, "Neutral")]
+        public void ToyResultUsesLocalSide(bool draw, int winner, int local, string expected)
+        {
+            var method = typeof(Script.SelectPage.ResultView).GetMethod("Classify", BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.AreEqual(expected, method.Invoke(null, new object[] { draw, winner, local }).ToString());
+        }
+
+        [TestCase("94", 94, false, "")]
+        [TestCase("4 / 15", 4, false, " / 15")]
+        [TestCase("0 / 15", 0, false, " / 15")]
+        [TestCase("12 只", 12, false, " 只")]
+        [TestCase("7.5 秒", 75, true, " 秒")]
+        [TestCase("已触发连锁", -1, false, "")]
+        [TestCase("已开始倒下", -1, false, "")]
+        public void ToyResultPreservesStatFormats(string text, int expected, bool seconds, string suffix)
+        {
+            if (seconds) text = 7.5f.ToString("0.0") + suffix;
+            var parse = typeof(Script.SelectPage.ResultView).GetMethod("ParseStat", BindingFlags.Static | BindingFlags.NonPublic);
+            object[] args = { text, 0, false, null };
+            Assert.AreEqual(expected >= 0, parse.Invoke(null, args));
+            if (expected < 0) return;
+            Assert.AreEqual(expected, args[1]);
+            Assert.AreEqual(seconds, args[2]);
+            Assert.AreEqual(suffix, args[3]);
+        }
+
+        private static void CheckToyButtonDepth(BaseMeshEffect effect, float expected)
+        {
+            using var mesh = new VertexHelper();
+            mesh.AddVert(Vector3.zero, Color.white, Vector2.zero);
+            effect.ModifyMesh(mesh);
+            UIVertex vertex = default;
+            mesh.PopulateUIVertex(ref vertex, 0);
+            Assert.AreEqual(expected, vertex.position.y, .01f);
+            Assert.Greater(mesh.currentVertCount, 1);
+        }
+
         [UnityTest]
         public IEnumerator MenuBindingPreservesAuthoredLayout()
         {
@@ -153,9 +536,76 @@ namespace Tests.PlayMode
             Assert.AreEqual(size, rect.sizeDelta);
             Assert.AreEqual("继续入梦", caption.text);
             Assert.AreEqual(Color.yellow, caption.color);
+            Assert.AreEqual("Berry", button.image.sprite.name);
+            var effect = button.GetComponents<BaseMeshEffect>().Single(e => e.GetType().Name == "DreamToyButton");
+            var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            ((UnityEngine.EventSystems.IPointerEnterHandler)effect).OnPointerEnter(pointer);
+            ((UnityEngine.EventSystems.IPointerDownHandler)effect).OnPointerDown(pointer);
+            yield return null;
+            yield return new WaitForSecondsRealtime(.09f);
+            CheckToyButtonDepth(effect, -3);
+            ((UnityEngine.EventSystems.IPointerUpHandler)effect).OnPointerUp(pointer);
+            yield return null;
+            yield return new WaitForSecondsRealtime(.15f);
+            CheckToyButtonDepth(effect, 0);
+            ((UnityEngine.EventSystems.IPointerExitHandler)effect).OnPointerExit(pointer);
+            Assert.AreEqual(position, rect.anchoredPosition);
+            Assert.AreEqual(size, rect.sizeDelta);
+            Assert.IsFalse(inspectorAction);
             ClickMenu("StartGameBtn");
             Assert.IsTrue(inspectorAction);
             yield return WaitForPage("SelectState", "Guide");
+        }
+
+        [Test]
+        public void ToyLobbySeatSeparatesHostLocalAndReady()
+        {
+            var prefab = Resources.Load<GameObject>("UI/DreamMenu/Parts/LobbySeat");
+            var seat = Object.Instantiate(prefab).GetComponent<LobbySeat>();
+            try
+            {
+                var refresh = typeof(LobbySeat).GetMethod("Refresh", BindingFlags.NonPublic | BindingFlags.Instance);
+                int descriptions = 0;
+                Func<Runner, string> describe = p => { descriptions++; return $"{p.CharacterId}/{p.WeaponId}"; };
+                void Show(Runner player) => refresh.Invoke(seat, new object[] { player, 2, describe });
+
+                Show(new Runner { Id = 1, Name = "旅梦人", Team = Side.Angel });
+                Assert.AreEqual("房主", seat.Status.text);
+                Assert.AreEqual("LobbyCrown", seat.StatusBadge.sprite.name);
+                Assert.IsFalse(seat.LocalFrame.activeSelf);
+                Assert.AreEqual("HudDawn", seat.TeamBadge.sprite.name);
+                var guest = new Runner { Id = 2, Name = "一二三四五六七八九十" };
+                Show(guest);
+                Assert.IsTrue(seat.LocalFrame.activeInHierarchy);
+                StringAssert.EndsWith("我", seat.Nickname.text);
+                Assert.IsFalse(seat.TeamBadge.enabled);
+                Assert.AreEqual("LobbyIdle", seat.StatusBadge.sprite.name);
+                guest.Team = Side.Demon;
+                guest.Ready = true;
+                Show(guest);
+                Assert.IsTrue(seat.TeamBadge.enabled);
+                Assert.AreEqual("HudDusk", seat.TeamBadge.sprite.name);
+                Assert.AreEqual("LobbyReady", seat.StatusBadge.sprite.name);
+                Assert.AreEqual("已准备", seat.Status.text);
+                Show(new Runner { Id = 2, Name = guest.Name, Team = Side.Demon, Ready = true });
+                Assert.AreEqual(3, descriptions);
+                guest.Team = Side.Angel;
+                guest.Ready = false;
+                Show(guest);
+                Assert.AreEqual("未准备", seat.Status.text);
+                Assert.AreSame(seat.IdleBadge, seat.StatusBadge.sprite);
+                Assert.AreSame(seat.Dawn, seat.TeamBadge.sprite);
+                Show(null);
+                Assert.IsFalse(seat.StatusBadge.gameObject.activeInHierarchy);
+                Assert.IsFalse(seat.LocalFrame.activeInHierarchy);
+                Assert.IsTrue(seat.Empty.transform.Find("Vacancy").gameObject.activeInHierarchy);
+                Show(guest);
+                Assert.AreEqual(5, descriptions);
+                Assert.IsFalse(seat.Empty.gameObject.activeSelf);
+                Assert.IsTrue(seat.Occupied.activeSelf);
+                Assert.IsFalse(seat.GetComponentsInChildren<Graphic>(true).Any(g => g.raycastTarget));
+            }
+            finally { Object.DestroyImmediate(seat.gameObject); }
         }
 
         [UnityTest]
@@ -165,9 +615,20 @@ namespace Tests.PlayMode
             yield return WaitForPage("MainMenuState", "Practice");
             var lobby = GameObject.Find("OnlineLobby");
             Assert.IsNotNull(lobby);
+            var roomUi = lobby.GetComponent<LobbyView>();
+            foreach (var input in new[] { roomUi.Nickname, roomUi.Address })
+            {
+                Assert.IsTrue(input.image.raycastTarget);
+                Assert.AreEqual("LobbyField", input.image.sprite.name);
+            }
+            Assert.AreEqual(3, roomUi.Maps.Length);
+            Assert.AreEqual(4, roomUi.Seats.Length);
             ClickMenu("Practice");
             yield return WaitForPage("MainMenuState", "Loadout");
             Assert.IsTrue(view.Session.Practicing && view.Room.IsHost);
+            Assert.AreEqual(2, roomUi.Seats.Count(s => s.gameObject.activeInHierarchy));
+            Assert.IsTrue(roomUi.Seats[0].LocalFrame.activeInHierarchy);
+            Assert.AreEqual("LobbyCrown", roomUi.Seats[0].StatusBadge.sprite.name);
             ClickMenu("Angel");
             yield return Until(() => view.Room.Me.Team == Side.Angel && view.Room.Game.Count() == 2, "陪练房间选边");
             ClickMenu("Tiles");
@@ -176,6 +637,16 @@ namespace Tests.PlayMode
             yield return WaitForPage("MainMenuState", "Tab_Character");
             Assert.IsFalse(lobby.activeInHierarchy);
             Assert.AreEqual(1, Object.FindObjectsOfType<CanvasGroup>().Count(g => g.name == "DreamMenu"));
+            var personal = GameObject.Find("PersonalMenu");
+            var images = personal.GetComponentsInChildren<Image>(true);
+            Assert.AreEqual("LobbyKit", images.Single(i => i.name == "LobbyEmblem").sprite.name);
+            Assert.IsFalse(images.Single(i => i.name == "SeatTag").raycastTarget);
+            var focus = images.Where(i => i.name == "Focus_Character" || i.name == "Focus_Weapon").ToArray();
+            Assert.AreEqual(4, focus.Length);
+            Assert.IsTrue(focus.All(i => i.sprite.name == "LobbyFocus" && !i.raycastTarget));
+            Assert.AreEqual(1, focus.Count(i => i.isActiveAndEnabled));
+            ClickMenu("Tab_Weapon");
+            yield return Until(() => focus.Any(i => i.name == "Focus_Weapon" && i.isActiveAndEnabled), "武器页签焦点");
             ClickMenu("BackBtn");
             yield return WaitForPage("MainMenuState", "Leave");
             Assert.AreSame(lobby, GameObject.Find("OnlineLobby"));
@@ -198,10 +669,22 @@ namespace Tests.PlayMode
             var menu = GameObject.Find("DreamMenu").GetComponent<CanvasGroup>();
             Assert.IsTrue(menu.interactable && menu.blocksRaycasts);
             Assert.AreEqual(SceneManager.GetActiveScene(), menu.gameObject.scene);
+            CheckMenuBackdrop("PopSky");
             ClickMenu("StartGameBtn");
             yield return WaitForPage("SelectState", "Guide");
+            CheckMenuBackdrop("PopSoda");
             ClickMenu("CharactorBtn");
             yield return WaitForPage("CharactorState", "PreviewName");
+            CheckMenuBackdrop("PopOrbit");
+            var stand = GameObject.Find("CloudStand").GetComponent<Image>();
+            Assert.AreEqual("CloudStand", stand.sprite.name);
+            Assert.IsFalse(stand.raycastTarget);
+            Assert.AreEqual(0, stand.transform.GetSiblingIndex());
+            var glow = stand.transform.parent.Find("StandGlow").GetComponent<Image>();
+            Assert.IsTrue(glow.isActiveAndEnabled);
+            Assert.IsFalse(glow.raycastTarget);
+            Assert.AreEqual(1, glow.transform.GetSiblingIndex());
+            Assert.AreEqual("StandGlow", glow.sprite.name);
             Assert.AreEqual("光", GameObject.Find("PreviewName").GetComponent<Text>().text);
             ClickMenu("NextBtn");
             yield return WaitForPage("SelectState", "Guide");
@@ -246,7 +729,15 @@ namespace Tests.PlayMode
                 Assert.AreEqual(pass == 0 ? "平局！" : "GAME OVER", GameObject.Find("GameOverText").GetComponent<Text>().text);
                 Assert.AreEqual("黑白块", GameObject.Find("ResultMap").GetComponent<Text>().text);
                 Assert.IsTrue(GameObject.Find("ResultLoadout").GetComponent<Text>().text.Contains(saved));
-                Assert.AreEqual(96, Enumerable.Range(0, 3).Sum(i => int.Parse(GameObject.Find("Stat" + i + "Value").GetComponent<Text>().text)));
+                Assert.AreEqual(96, Enumerable.Range(0, 2).Sum(i => int.Parse(GameObject.Find("Stat" + i + "Value").GetComponent<Text>().text)));
+                var theme = pass == 0 ? "Draw" : "Loss";
+                Assert.AreEqual("Result" + theme + "Ribbon", GameObject.Find("ResultRibbon").GetComponent<Image>().sprite.name);
+                var medal = GameObject.Find("DreamMenu").transform.Find("Star").GetComponent<Image>();
+                Assert.AreEqual("Result" + theme + "Star", medal.sprite.name);
+                Assert.IsFalse(medal.raycastTarget);
+                var paper = GameObject.Find("VictoryConfetti").GetComponent<Graphic>();
+                Assert.IsFalse(paper.raycastTarget);
+                Assert.IsFalse(paper.enabled);
                 ClickMenu(pass == 0 ? "ReplayBtn" : "ReturnMainMenuBtn");
             }
             yield return WaitForPage("MainMenuState", "Welcome");
@@ -282,7 +773,53 @@ namespace Tests.PlayMode
             CollectionAssert.AreEquivalent(new[] { "idle", "walk", "attack", "die" }, animator.runtimeAnimatorController.animationClips.Select(c => c.name));
             var skins = animator.GetComponentsInChildren<SkinnedMeshRenderer>();
             Assert.AreEqual(33, skins.Length);
-            Assert.IsTrue(skins.SelectMany(s => s.sharedMaterials).All(m => m && m.shader.name == "Universal Render Pipeline/Lit" && m.GetTexture("_BaseMap")));
+            var materials = skins.SelectMany(s => s.sharedMaterials).ToArray();
+            Assert.AreEqual(47, materials.Length);
+            var accents = new[] { "GA_02_Face", "GA_Ear", "GA_Brass", "GA_Jade" };
+            foreach (var material in materials)
+            {
+                Assert.IsNotNull(material);
+                if (accents.Contains(material.name))
+                {
+                    Assert.AreEqual("Universal Render Pipeline/Lit", material.shader.name, material.name);
+                    Assert.IsNotNull(material.GetTexture("_BaseMap"), material.name);
+                }
+                else CheckToyMaterial(material);
+            }
+            Assert.AreEqual(28, materials.Count(m => m.shader.name == "MyShader/DreamToy"));
+            CollectionAssert.AreEquivalent(new[] { "GaleBody", "GaleHair", "GaleWoven", "GaleHide", "GaleFang" },
+                materials.Where(m => m.shader.name == "MyShader/DreamToy").Select(m => m.name).Distinct());
+        }
+
+        private static void CheckToyMaterial(Material material)
+        {
+            Assert.IsNotNull(material);
+            Assert.AreEqual("MyShader/DreamToy", material.shader.name, material.name);
+            Assert.IsTrue(material.shader.isSupported, material.name);
+            Assert.IsNotNull(material.GetTexture("_BaseMap"), material.name);
+            Assert.IsTrue(material.HasColor("_BaseColor"), material.name);
+            Assert.AreEqual(0f, material.GetFloat("_PigmentMix"), material.name);
+            Assert.AreEqual(1f, material.GetFloat("_CharacterRim"), material.name);
+            Assert.Greater(material.GetFloat("_RimStrength"), 0f, material.name);
+        }
+
+        [Test]
+        public void LightKeepsFaceShaderAndUsesToyMaterials()
+        {
+            var prefab = Resources.Load<GameObject>("Prefab/Character/Light");
+            Assert.IsNotNull(prefab);
+            var skins = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            Assert.AreEqual(6, skins.Length);
+            foreach (var skin in skins)
+            {
+                var materials = skin.sharedMaterials;
+                Assert.AreEqual(skin.name == "body" ? 2 : 1, materials.Length, skin.name);
+                CheckToyMaterial(materials[0]);
+                Assert.AreEqual(skin.name.StartsWith("hair_") ? "LightHair" : "LightBody", materials[0].name, skin.name);
+            }
+            var face = skins.Single(s => s.name == "body").sharedMaterials[1];
+            Assert.AreEqual("Unlit/face", face.shader.name);
+            Assert.IsNotNull(face.GetTexture("_ShadowMap"));
         }
 
         [UnityTest]
@@ -356,7 +893,7 @@ namespace Tests.PlayMode
                     Assert.AreNotEqual(rival.SpawnPoint, game.LocalCharacter.SpawnPoint);
                     Assert.IsNotNull(GameObject.Find("SoloName"));
                     yield return Until(() => (rival.transform.position - rival.SpawnPoint).sqrMagnitude > 1f &&
-                        tiles.White > 0 && tiles.Black > 0, "双方占格、电脑移动", 8f);
+                        Enumerable.Range(0, 96).Any(i => tiles.OwnerAt(i) != 1 + (i / 12 + i % 12) % 2), "电脑移动并翻面", 8f);
                     game.GameOver(-1);
                     yield return WaitForPage("GameOverState", "ReplayBtn");
                     Assert.IsNull(DreamDreamGame.Active);
@@ -453,7 +990,83 @@ namespace Tests.PlayMode
             {
                 var tiles = (BlackAndWhiteRuleHandler)DreamDreamGame.Active.Rules;
                 Assert.AreEqual(90f, tiles.Remaining);
-                Assert.IsTrue(Enumerable.Range(0, 96).All(i => tiles.OwnerAt(i) == 0), "加载完成前不应占格");
+                Assert.AreEqual(48, tiles.White);
+                Assert.AreEqual(48, tiles.Black);
+                Assert.IsTrue(Enumerable.Range(0, 96).All(i => tiles.OwnerAt(i) == 1 + (i % 12 + i / 12) % 2));
+                var grid = GameObject.Find("lattices").transform;
+                var board = grid.parent.Find("PorcelainBoard");
+                Assert.IsNotNull(board);
+                Assert.IsFalse(grid.parent.Find("Moonlight").gameObject.activeSelf);
+                Assert.IsEmpty(board.GetComponentsInChildren<Collider>());
+                var tileSurface = board.Find("Tile_0").GetComponent<Renderer>();
+                var lights = new MaterialPropertyBlock();
+                tileSurface.GetPropertyBlock(lights);
+                var roomLights = grid.parent.GetComponentsInChildren<Light>();
+                Assert.AreEqual(1, roomLights.Length);
+                Assert.AreEqual(LightType.Directional, roomLights[0].type);
+                Assert.IsTrue(roomLights[0].isActiveAndEnabled);
+                Assert.AreEqual(0f, tileSurface.sharedMaterial.GetFloat("_IsWall"));
+                var fixtures = grid.parent.Find("LightPanels");
+                Assert.IsNotNull(fixtures);
+                Assert.IsEmpty(fixtures.GetComponentsInChildren<Light>(true));
+                Assert.IsEmpty(fixtures.GetComponentsInChildren<Collider>(true));
+                var cards = fixtures.GetComponentsInChildren<MeshRenderer>()
+                    .Where(card => card.enabled && card.sharedMaterial != null &&
+                                   card.sharedMaterial.shader.name == "MyShader/LightPanel" &&
+                                   Mathf.Abs(card.transform.lossyScale.x * card.transform.lossyScale.y) >= .0001f &&
+                                   card.sharedMaterial.GetFloat("_Intensity") > 0f).Take(8).ToArray();
+                Assert.AreEqual((float)cards.Length, lights.GetFloat("_PanelCount"));
+                var poses = lights.GetVectorArray("_PanelPoses");
+                var axes = lights.GetVectorArray("_PanelAxes");
+                var tints = lights.GetVectorArray("_PanelTints");
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    var panel = cards[i].transform;
+                    var lamp = cards[i].sharedMaterial;
+                    Assert.IsTrue(lamp.shader.isSupported);
+                    Assert.Greater(Vector3.Dot(panel.forward, Vector3.up), .999f);
+                    Assert.Less(Vector3.Distance((Vector3)poses[i], panel.position), .001f);
+                    Assert.AreEqual(lamp.GetFloat("_Intensity"), poses[i].w, .001f);
+                    Vector4 tint = lamp.GetColor("_BaseColor").linear;
+                    tint.w = lamp.GetFloat("_Softness");
+                    Assert.Less(Vector4.Distance(tint, tints[i]), .001f);
+                    Assert.AreEqual(panel.right.x, axes[i].x, .001f);
+                    Assert.AreEqual(panel.right.z, axes[i].y, .001f);
+                    Assert.AreEqual(Mathf.Abs(panel.lossyScale.x) * .5f, axes[i].z, .001f);
+                    Assert.AreEqual(Mathf.Abs(panel.lossyScale.y) * .5f, axes[i].w, .001f);
+                }
+                var back = board.Find("Back").GetComponent<Renderer>();
+                Assert.AreEqual("WallWhite", back.sharedMaterial.name);
+                Assert.AreEqual(1f, back.sharedMaterial.GetFloat("_IsWall"));
+                var glaze = new MaterialPropertyBlock();
+                back.GetPropertyBlock(glaze);
+                Assert.AreEqual((float)cards.Length, glaze.GetFloat("_PanelCount"));
+                CollectionAssert.AreEqual(poses, glaze.GetVectorArray("_PanelPoses"));
+                CollectionAssert.AreEqual(axes, glaze.GetVectorArray("_PanelAxes"));
+                CollectionAssert.AreEqual(tints, glaze.GetVectorArray("_PanelTints"));
+                var reflected = glaze.GetTexture("_ReflectedTiles");
+                Assert.IsNotNull(reflected);
+                Assert.AreEqual(12, reflected.width);
+                Assert.AreEqual(8, reflected.height);
+                foreach (var key in new[] { "Back", "Left", "Right", "Front", "Tile_0", "Tile_1" })
+                {
+                    var surface = board.Find(key).GetComponent<Renderer>();
+                    var material = surface.sharedMaterial;
+                    Assert.AreEqual("MyShader/PorcelainGlaze", material.shader.name);
+                    Assert.IsTrue(material.shader.isSupported);
+                    Assert.GreaterOrEqual(material.FindPass("ActorMirror"), 0);
+                    Assert.That(material.GetFloat("_ReflectionStrength"), Is.InRange(.1f, .3f));
+                    surface.GetPropertyBlock(glaze);
+                    Assert.AreSame(reflected, glaze.GetTexture("_ReflectedTiles"));
+                    Assert.IsInstanceOf<RenderTexture>(glaze.GetTexture("_ReflectedActors"));
+                }
+                for (int i = 0; i < 96; i++)
+                {
+                    var tile = board.Find("Tile_" + i);
+                    Assert.AreEqual(tiles.OwnerAt(i) == 1 ? "TileWhite" : "TileBlack", tile.GetComponent<Renderer>().sharedMaterial.name);
+                    Assert.IsFalse(grid.GetChild(i).GetComponent<Renderer>().enabled);
+                    Assert.IsTrue(grid.GetChild(i).GetComponent<Collider>().enabled);
+                }
                 Assert.AreEqual(1, Object.FindObjectsOfType<PatternDreamer>().Length);
                 Assert.IsEmpty(Object.FindObjectsOfType<PatternAreaView>());
                 Assert.IsEmpty(DreamDreamGame.Active.ActiveBullets);
@@ -499,19 +1112,29 @@ namespace Tests.PlayMode
             Vector3 point = new Vector3(-1, 0, 1);
             int index = tiles.CellAt(point);
             Assert.GreaterOrEqual(index, 0);
-            demon.transform.position = point;
-            yield return Until(() => tiles.OwnerAt(index) == 2, "梦恶魔踩黑");
-            angel.transform.position = point;
-            controller.StateUpdate();
-            Assert.AreEqual(2, tiles.OwnerAt(index), "同时争夺保留原色");
-            demon.transform.position = demon.SpawnPoint;
-            yield return Until(() => tiles.OwnerAt(index) == 1, "梦天使覆盖成白");
-            guest.Submit(new BattleInput { MapTap = true });
-            yield return Until(() => tiles.OwnerAt(index - 2) == 1 && tiles.OwnerAt(index + 2) == 1 &&
-                tiles.OwnerAt(index - 24) == 1 && tiles.OwnerAt(index + 24) == 1, "天使十字技能");
-            angel.transform.position = angel.SpawnPoint;
-            controller.StateUpdate();
+            var model = GameObject.Find("PorcelainBoard").transform.Find("Tile_" + index);
+            var face = model.GetComponent<Renderer>();
+            float rest = model.localPosition.y;
             Assert.AreEqual(1, tiles.OwnerAt(index));
+            demon.transform.position = point;
+            yield return Until(() => model.localPosition.y < rest - .059f, "踩住只下沉");
+            Assert.AreEqual(1, tiles.OwnerAt(index));
+            Assert.AreEqual("TileWhite", face.sharedMaterial.name);
+            demon.transform.position = demon.SpawnPoint;
+            yield return Until(() => tiles.OwnerAt(index) == 2, "恶魔离格后翻黑");
+            yield return Until(() => face.sharedMaterial.name == "TileBlack" && Mathf.Approximately(model.localPosition.y, rest), "黑瓷砖回落");
+            demon.transform.position = point;
+            angel.transform.position = point;
+            yield return Until(() => model.localPosition.y < rest - .059f, "两人同格");
+            demon.transform.position = demon.SpawnPoint;
+            controller.StateUpdate();
+            Assert.AreEqual(2, tiles.OwnerAt(index), "仍有天使站立，保持黑色");
+            guest.Submit(new BattleInput { MapTap = true });
+            yield return Until(() => tiles.OwnerAt(index - 1) == 1 && tiles.OwnerAt(index + 1) == 1 &&
+                tiles.OwnerAt(index - 12) == 1 && tiles.OwnerAt(index + 12) == 1, "天使十字技能");
+            Assert.AreEqual(2, tiles.OwnerAt(index), "技能跳过站立格");
+            angel.transform.position = angel.SpawnPoint;
+            yield return Until(() => tiles.OwnerAt(index) == 1, "梦天使最后离开才翻白");
             Assert.Greater(tiles.White, tiles.Black);
             typeof(BlackAndWhiteRuleHandler).GetProperty(nameof(tiles.Remaining)).SetValue(tiles, 0.001f);
             yield return Until(() => tiles.Remaining == 0f, "最后一帧由原地图倒计时结算");
@@ -725,8 +1348,10 @@ namespace Tests.PlayMode
             frame.Bullets.Add(new BattleFrame.Visual { Id = 51, Model = 1, Team = 2, Pose = Pose(-2, 3, 1) });
             if (frame.Map == Arena.Tiles)
             {
-                frame.Owners[0] = 1;
-                frame.Owners[95] = 2;
+                for (int i = 0; i < frame.Owners.Length; i++)
+                    frame.Owners[i] = (byte)(1 + (i / 12 + i % 12) % 2);
+                frame.Owners[0] = 2;
+                frame.Owners[1] = 1;
                 var library = Resources.Load<PatternEffects>(PatternEffects.ResourcePath);
                 var layer = Resources.Load<BulletPatternData>("BulletPatterns/Moonfall").layers[0];
                 frame.PatternTime = 4.05f;
@@ -819,8 +1444,10 @@ namespace Tests.PlayMode
                 {
                     var tiles = (BlackAndWhiteRuleHandler)game.Rules;
                     controller.StateUpdate();
-                    Assert.AreEqual(1, tiles.White);
-                    Assert.AreEqual(1, tiles.Black);
+                    Assert.AreEqual(48, tiles.White);
+                    Assert.AreEqual(48, tiles.Black);
+                    Assert.AreEqual(2, tiles.OwnerAt(0));
+                    Assert.AreEqual(1, tiles.OwnerAt(1));
                     Assert.AreEqual(45, tiles.Remaining);
                     var warning = Object.FindObjectsOfType<PatternAreaView>().Single();
                     Assert.AreEqual(new Vector3(6, 0, 1), warning.transform.position);
@@ -948,9 +1575,9 @@ namespace Tests.PlayMode
                     controller.StateUpdate();
                     Assert.IsTrue(ShowingResult(0), "房主快速回房后，客机应看见上一局平局");
                     Assert.AreEqual("黑白块", GameObject.Find("ResultMap").GetComponent<Text>().text);
-                    Assert.AreEqual("1", GameObject.Find("Stat0Value").GetComponent<Text>().text);
-                    Assert.AreEqual("1", GameObject.Find("Stat1Value").GetComponent<Text>().text);
-                    Assert.AreEqual("94", GameObject.Find("Stat2Value").GetComponent<Text>().text);
+                    Assert.AreEqual("48", GameObject.Find("Stat0Value").GetComponent<Text>().text);
+                    Assert.AreEqual("48", GameObject.Find("Stat1Value").GetComponent<Text>().text);
+                    Assert.AreEqual("0", GameObject.Find("Stat2Value").GetComponent<Text>().text);
                 }
                 else host.Rematch();
                 yield return Until(() => view.InLobby && client.Game.State == Phase.Lobby, "客机保留连接");
@@ -977,7 +1604,7 @@ namespace Tests.PlayMode
             var guest = DreamDreamGame.Active.Player(2);
             var tiles = (BlackAndWhiteRuleHandler)DreamDreamGame.Active.Rules;
             yield return Until(() => Vector3.Distance(guest.transform.position, guest.SpawnPoint) > 0.5f &&
-                tiles.White > 0 && tiles.Black > 0, "陪练用原角色移动、双方踩格");
+                Enumerable.Range(0, 96).Any(i => tiles.OwnerAt(i) != 1 + (i / 12 + i % 12) % 2), "陪练用原角色移动并翻面");
             host.CancelScene("结束本机试玩");
             yield return Until(() => view.InLobby && DreamDreamGame.Active == null && host.Game?.StartBlock == "", "陪练回房重新准备");
             Assert.AreEqual(1f, Time.timeScale);

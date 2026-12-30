@@ -30,6 +30,61 @@ namespace Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DreamToyCombatVisualsFollowTeamAndHealth()
+        {
+            yield return StartTileDuel();
+            var game = DreamDreamGame.Active;
+            var actor = game.LocalCharacter;
+            foreach (var model in new[] { "FireBall", "DreamStar" })
+            {
+                var view = Object.Instantiate(Resources.Load<BulletGameObject>("Prefab/Bullet/" + model));
+                try
+                {
+                    Assert.IsTrue(view.keepModelScale);
+                    Assert.IsEmpty(view.GetComponentsInChildren<Collider>(true));
+                    Assert.IsEmpty(view.GetComponentsInChildren<TrailRenderer>(true));
+                    var core = view.GetComponentsInChildren<MeshRenderer>().Single();
+                    Assert.AreEqual(0.10f, core.transform.lossyScale.x * 0.5f, 0.0001f);
+                    var danger = core.sharedMaterial;
+                    Assert.AreEqual("MyShader/DreamToyCombat", danger.shader.name);
+                    Assert.AreEqual(model == "FireBall" ? "DangerPearl" : "DangerStar", danger.name);
+                    view.SetBelong(actor.GetBelong());
+                    view.DistinguishBulletGameObject();
+                    Assert.AreEqual("FriendlyPearl", core.sharedMaterial.name);
+                    view.gameObject.SetActive(false);
+                    view.SetBelong(3 - actor.GetBelong());
+                    view.gameObject.SetActive(true);
+                    view.DistinguishBulletGameObject();
+                    Assert.AreSame(danger, core.sharedMaterial);
+                    view.SetBelong(0);
+                    view.DistinguishBulletGameObject();
+                    Assert.AreSame(danger, core.sharedMaterial);
+                }
+                finally
+                {
+                    Object.Destroy(view.gameObject);
+                }
+            }
+
+            var feedback = actor.GetComponent<DreamToyFeedback>();
+            Assert.IsNotNull(feedback);
+            var duration = typeof(DreamToyFeedback).GetField("_duration", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Assert.AreEqual(0f, duration.GetValue(feedback));
+            actor.SetHP(-1);
+            Assert.AreEqual(0.14f, duration.GetValue(feedback));
+            actor.SetHP(-actor.GetHP());
+            Assert.IsTrue(actor.IsDead);
+            Assert.AreEqual(0.38f, duration.GetValue(feedback));
+            actor.SetHP(-1);
+            Assert.AreEqual(0.38f, duration.GetValue(feedback));
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(0f, duration.GetValue(feedback));
+            yield return Until(() => !actor.IsDead, "软胶特效结束后正常复活", 4f);
+            Assert.AreEqual(0f, duration.GetValue(feedback));
+            game.GameOver(-1);
+        }
+
+        [UnityTest]
         public IEnumerator PlayerAssemblyAndDreamerPatterns()
         {
             yield return StartTileDuel();

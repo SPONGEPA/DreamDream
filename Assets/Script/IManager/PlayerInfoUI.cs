@@ -7,13 +7,11 @@ namespace Script.IManager
 {
     public class PlayerInfoUI:IUserInterface
     {
-        private GameObject Current_HP;
-        private int playerHP_Max;
-        private int playerHP_Current;
-
-        private GameObject Current_San;
+        private Slider hp, san;
+        private BattlePanel panel;
+        private int playerHP_Max, playerHP_Current;
         private float san_Max;
-        private float san_Current;
+        private int lastHpPercent, lastSanPercent;
         
         private GameObject mapIntroduceUI;//地图介绍
         private GameObject mapNameUI;//地图介绍
@@ -26,7 +24,11 @@ namespace Script.IManager
         private Color hpFillOriginColor = Color.white;
         private float hpFlashTimer = 0;
         private const float HpFlashDuration = 0.2f;
-        private static readonly Color HpFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
+        private const float TrailDuration = .25f;
+        private float trailTime, trailStart;
+        private static readonly Color HpFlashColor = new Color32(255, 66, 104, 255);
+        private static readonly Color LowHpColor = new Color32(255, 97, 127, 255);
+        private bool LowHealth => hp != null && hp.value > 0f && hp.value <= .3f;
 
         private float TimeCounter
         {
@@ -47,14 +49,12 @@ namespace Script.IManager
 
         public void PlayerInfoUIBegin()
         {
-            playerHP_Max = DreamDreamGame.Instance.GetHP();
-            playerHP_Current = playerHP_Max;
-            san_Max = DreamDreamGame.Instance.GetSan();
-            san_Current = DreamDreamGame.Instance.GetSan();
-            Current_HP = GameObject.Find("CurrentHP");
-            Current_San = GameObject.Find("CurrentSan");
-            CacheHpFillImage();
-            SetHP_UI(playerHP_Current);
+            var game = DreamDreamGame.Instance;
+            var local = game.LocalCharacter;
+            BindMeters(GameObject.Find("CurrentHP")?.GetComponent<Slider>(),
+                GameObject.Find("CurrentSan")?.GetComponent<Slider>(),
+                local != null ? local.GetHP() : 0, game.GetSan());
+            if (!game.IsReplica && san_Max > 0f) SetSan_UI(game.GetCurrentSan());
             
             mapIntroduceUI = GameObject.Find("mapIntroduceUI");
             mapNameUI = GameObject.Find("mapNameUI");
@@ -62,7 +62,6 @@ namespace Script.IManager
             taskProgressUI = GameObject.Find("taskProgressUI");
             
             SetMapNameUI();
-            ICharacter local = DreamDreamGame.Instance.LocalCharacter;
             if (local != null) SetMissionIntroduceUI(local);
             SetMapIntroduceUI();
         }
@@ -70,15 +69,15 @@ namespace Script.IManager
         public override void Update()
         {
             TimeCounter += Time.deltaTime;
-            UpdateHpFlash();
+            UpdateHealthEffects(Time.deltaTime);
         }
 
         public override void Release()
         {
-            RestoreHpFillColor();
+            ResetHealthEffects();
             hpFillImage = null;
-            Current_HP = null;
-            Current_San = null;
+            panel = null;
+            hp = san = null;
             
             mapIntroduceUI = null;
             mapNameUI = null;
@@ -86,71 +85,97 @@ namespace Script.IManager
             taskProgressUI = null;
         }
 
+        internal void BindMeters(Slider health, Slider sanity, int initialHp, float maxSan)
+        {
+            ResetHealthEffects();
+            hp = health;
+            san = sanity;
+            panel = hp != null ? hp.GetComponentInParent<BattlePanel>() : null;
+            hpFillImage = hp != null && hp.fillRect != null ? hp.fillRect.GetComponent<Image>() : null;
+            if (hpFillImage != null) hpFillOriginColor = hpFillImage.color;
+            playerHP_Current = playerHP_Max = initialHp;
+            san_Max = maxSan;
+            lastHpPercent = lastSanPercent = -2;
+            SetHP_UI(initialHp);
+            if (san != null) san.value = 0;
+            if (panel != null) ShowPercent(panel.sanPercent, -1, ref lastSanPercent);
+        }
+
+        private static void ShowPercent(Text label, float fraction, ref int last)
+        {
+            if (label == null) return;
+            int value = fraction < 0 ? -1 : fraction == 0 ? 0 : fraction >= 1 ? 100 :
+                Mathf.Clamp(Mathf.RoundToInt(fraction * 100), 1, 99);
+            if (last == value) return;
+            last = value;
+            label.text = value < 0 ? "—" : value + "%";
+        }
+
         public void SetHP_UI(int newHP)
         {
-            // 掉血时让血条闪一下，给玩家一个明确的受击反馈。
-            if (newHP < playerHP_Current) StartHpFlash();
-
+            if (hp == null) return;
+            float previous = hp.value;
+            hp.value = playerHP_Max > 0 ? (float)newHP / playerHP_Max : 0f;
+            if (newHP <= 0 || newHP > playerHP_Current) ResetHealthEffects();
+            else if (hp.value < previous && newHP < playerHP_Current)
+            {
+                hpFlashTimer = HpFlashDuration;
+                if (panel != null && panel.damageTrail != null)
+                {
+                    trailStart = previous;
+                    trailTime = TrailDuration;
+                    panel.damageTrail.rectTransform.anchorMax = new Vector2(previous, 1);
+                    panel.damageTrail.enabled = true;
+                }
+            }
             playerHP_Current = newHP;
-            if (Current_HP == null || playerHP_Max <= 0)
+            RefreshHealthColor();
+            if (panel == null) return;
+            ShowPercent(panel.hpPercent, playerHP_Max > 0 ? hp.value : -1, ref lastHpPercent);
+            if (panel.lowHealth != null) panel.lowHealth.gameObject.SetActive(LowHealth);
+        }
+
+        private void RefreshHealthColor()
+        {
+            if (hpFillImage != null)
+                hpFillImage.color = hpFlashTimer > 0 ? HpFlashColor : LowHealth ? LowHpColor : hpFillOriginColor;
+        }
+
+        internal void UpdateHealthEffects(float dt)
+        {
+            if (hp == null) return;
+            if (hpFlashTimer > 0)
             {
-                return;
+                hpFlashTimer -= dt;
+                if (hpFlashTimer <= 0) RefreshHealthColor();
             }
-
-            Slider slider = Current_HP.GetComponent<Slider>();
-            if (slider != null)
+            if (panel == null) return;
+            if (LowHealth && panel.lowHealth != null)
+                panel.lowHealth.canvasRenderer.SetAlpha(.86f + .14f * Mathf.Cos(Time.time * 5f));
+            if (trailTime <= 0 || panel.damageTrail == null) return;
+            trailTime -= dt;
+            if (trailTime <= 0) panel.damageTrail.enabled = false;
+            else
             {
-                slider.value = (float)playerHP_Current / playerHP_Max;
+                float t = trailTime / TrailDuration;
+                panel.damageTrail.rectTransform.anchorMax = new Vector2(Mathf.Lerp(hp.value, trailStart, t * t), 1);
             }
         }
 
-        private void CacheHpFillImage()
+        private void ResetHealthEffects()
         {
-            hpFillImage = null;
-            if (Current_HP == null) return;
-
-            Slider slider = Current_HP.GetComponent<Slider>();
-            if (slider == null || slider.fillRect == null) return;
-
-            hpFillImage = slider.fillRect.GetComponent<Image>();
-            if (hpFillImage != null) hpFillOriginColor = hpFillImage.color;
-        }
-
-        private void StartHpFlash()
-        {
-            if (hpFillImage == null) return;
-
-            hpFlashTimer = HpFlashDuration;
-            hpFillImage.color = HpFlashColor;
-        }
-
-        private void UpdateHpFlash()
-        {
-            if (hpFlashTimer <= 0) return;
-
-            hpFlashTimer -= Time.deltaTime;
-            if (hpFlashTimer <= 0) RestoreHpFillColor();
-        }
-
-        private void RestoreHpFillColor()
-        {
-            hpFlashTimer = 0;
+            hpFlashTimer = trailTime = 0;
             if (hpFillImage != null) hpFillImage.color = hpFillOriginColor;
+            if (panel == null) return;
+            if (panel.damageTrail != null) panel.damageTrail.enabled = false;
+            if (panel.lowHealth != null) panel.lowHealth.gameObject.SetActive(false);
         }
-        
+
         public void SetSan_UI(float newSan)
         {
-            san_Current = newSan;
-            if (Current_San == null || san_Max <= 0)
-            {
-                return;
-            }
-
-            Slider slider = Current_San.GetComponent<Slider>();
-            if (slider != null)
-            {
-                slider.value = san_Current / san_Max;
-            }
+            if (san == null) return;
+            san.value = san_Max > 0 ? newSan / san_Max : 0f;
+            if (panel != null) ShowPercent(panel.sanPercent, san_Max > 0 ? san.value : -1, ref lastSanPercent);
         }
 
         public void SetTaskProgressUI()

@@ -89,8 +89,33 @@ namespace Script.Map
         [Tooltip("刷怪点环半径。")]
         public float enemySpawnRadius = 14f;
 
+        public enum CameraMode
+        {
+            [InspectorName("俯视 · Top Down")] TopDown,
+            [InspectorName("第三人称 · Third Person")] ThirdPerson
+        }
+
+        [Serializable]
+        public sealed class OrbitSettings
+        {
+            [Range(4f, 18f)] public float distance = 8f;
+            [Range(18f, 60f)] public float pitch = 30f;
+            [Range(-180f, 180f)] public float yaw;
+            [Range(45f, 85f)] public float fieldOfView = 60f;
+            [Range(0.5f, 2f)] public float targetHeight = 1.2f;
+            [Range(0f, 3f)] public float lookAhead = 1.5f;
+            [Range(0.01f, 0.5f)] public float smoothTime = 0.12f;
+            [Range(0.03f, 0.6f)] public float sensitivity = 0.18f;
+            public bool avoidObstacles = true;
+            [Range(0.05f, 0.6f)] public float collisionRadius = 0.25f;
+            [Range(1f, 6f)] public float minDistance = 2.5f;
+        }
+
         [Header("摄像机")]
-        [Tooltip("摄像机相对玩家的跟随偏移。")]
+        public CameraMode cameraMode;
+        public OrbitSettings thirdPerson = new OrbitSettings();
+
+        [Tooltip("俯视模式：摄像机相对玩家的跟随偏移。")]
         public Vector3 cameraOffset = new Vector3(0f, 22f, -14f);
 
         [Tooltip("摄像机俯视角度。")]

@@ -248,14 +248,20 @@ namespace DreamNet
             Notice = reason;
         }
 
+        private readonly byte[] previousSides = new byte[Board.Rows * Board.Columns];
+        private readonly bool[] occupied = new bool[Board.Rows * Board.Columns];
+
         private void PlayTiles()
         {
+            Array.Clear(previousSides, 0, previousSides.Length);
+            Array.Clear(occupied, 0, occupied.Length);
             Array.Clear(paint, 0, paint.Length);
             foreach (Runner p in Players)
             {
                 if (p == null) continue;
                 int cell = Board.Cell(p.X, p.Z);
-                if (p.LastCell != cell) paint[cell] |= (byte)p.Team;
+                if (p.LastCell >= 0) previousSides[p.LastCell] |= (byte)p.Team;
+                occupied[cell] = true;
                 p.LastCell = cell;
                 if (!p.Input.Skill || p.Cooldown > 0) continue;
                 for (int i = 0; i < paint.Length; i++)
@@ -263,7 +269,11 @@ namespace DreamNet
                 Used(p, 6, p.X, p.Z);
             }
             for (int i = 0; i < paint.Length; i++)
-                if (paint[i] == 1 || paint[i] == 2) Tiles[i] = (Side)paint[i];
+            {
+                if (occupied[i]) continue;
+                byte side = previousSides[i] != 0 ? previousSides[i] : paint[i];
+                if (side == 1 || side == 2) Tiles[i] = (Side)side;
+            }
             if (Remaining > 0) return;
             int white = White, black = Tiles.Length - white;
             Finish(white == black ? Side.None : white > black ? Side.Angel : Side.Demon, "时间到  ·  白格 " + white + "    黑格 " + black);

@@ -172,7 +172,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.78039216, g: 0.85882353, b: 0.95686275, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -388,7 +388,7 @@ PrefabInstance:
     - target: {fileID: 1278277524864047506, guid: 8d6284438acf38646986f8d827befcde,
         type: 3}
       propertyPath: m_PixelsPerUnitMultiplier
-      value: 1.28
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5190302529976706533, guid: 8d6284438acf38646986f8d827befcde,
         type: 3}
@@ -771,7 +771,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.090196078, g: 0.17254902, b: 0.29803922, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -850,7 +850,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -915,8 +915,8 @@ Camera:
   m_GameObject: {fileID: 202780152}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.13, g: 0.62, b: 1, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -1945,6 +1945,7 @@ GameObject:
   - component: {fileID: 440984328}
   - component: {fileID: 440984327}
   - component: {fileID: 440984329}
+  - component: {fileID: 440984400}
   m_Layer: 0
   m_Name: DifficultyHard
   m_TagString: Untagged
@@ -1992,8 +1993,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: f5bcb81db13251f8b20cc80753a5d3a7, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2029,7 +2030,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 0.15294118, g: 0.19215687, b: 0.33333334, a: 1}
     m_HighlightedColor: {r: 0.23137255, g: 0.32156864, b: 0.4862745, a: 1}
@@ -2042,7 +2043,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 0}
     m_PressedSprite: {fileID: 0}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 21300000, guid: 0b817df6915c52ad889b901fb885a437, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -2112,7 +2113,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2472,7 +2473,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.8235294, b: 0.5411765, a: 1}
+  m_Color: {r: 1, g: 0.87843137, b: 0.45490196, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2480,7 +2481,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   MotifId: 8
-  customImage: {fileID: 0}
+  customImage: {fileID: 21300000, guid: 63edce936fec55eeb8a2b1de30105c0b, type: 3}
 --- !u!1 &658625341
 GameObject:
   m_ObjectHideFlags: 0
@@ -2538,7 +2539,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d41a5ccbe60c3f64590d52c99499844d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 356cb7142f925ef2bb51ad88f960ec84, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2547,7 +2548,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.28
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &658625344
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2688,7 +2689,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.96862745, b: 0.93333333, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2849,7 +2850,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2881,7 +2882,7 @@ PrefabInstance:
     - target: {fileID: 1278277524864047506, guid: 8d6284438acf38646986f8d827befcde,
         type: 3}
       propertyPath: m_PixelsPerUnitMultiplier
-      value: 1.28
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5190302529976706533, guid: 8d6284438acf38646986f8d827befcde,
         type: 3}
@@ -3081,7 +3082,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.090196078, g: 0.17254902, b: 0.29803922, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3187,7 +3188,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1037001847}
+  - component: {fileID: 1936521410}
   - component: {fileID: 1037001848}
+  - component: {fileID: 1936521411}
   m_Layer: 0
   m_Name: Sky
   m_TagString: Untagged
@@ -3223,9 +3226,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1037001846}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ba709c39ef54221bf9253f243ed5206, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -3234,8 +3237,16 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  MotifId: 0
-  customImage: {fileID: 21300000, guid: e1e3a78a59458ea47997ec2ce4864d74, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6f0f82e475d95097b4901251b6eeda4c, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &1063666331
 GameObject:
   m_ObjectHideFlags: 0
@@ -3424,7 +3435,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3522,7 +3533,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5137255, g: 0.93333334, b: 0.9137255, a: 1}
+  m_Color: {r: 0.44705882, g: 0.8745098, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3857,7 +3868,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4001,7 +4012,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.78039216, g: 0.85882353, b: 0.95686275, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4080,7 +4091,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.72156864, g: 0.8039216, b: 0.9098039, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4250,12 +4261,12 @@ PrefabInstance:
     - target: {fileID: 8610431423417896437, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
       propertyPath: m_Colors.m_SelectedColor.g
-      value: 0.97
+      value: 0.98039216
       objectReference: {fileID: 0}
     - target: {fileID: 8610431423417896437, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
       propertyPath: m_Colors.m_SelectedColor.r
-      value: 0.82
+      value: 0.90196078
       objectReference: {fileID: 0}
     - target: {fileID: 8610431423417896437, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
@@ -4265,18 +4276,18 @@ PrefabInstance:
     - target: {fileID: 8610431423417896437, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
       propertyPath: m_Colors.m_HighlightedColor.g
-      value: 0.97
+      value: 0.98039216
       objectReference: {fileID: 0}
     - target: {fileID: 8610431423417896437, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
       propertyPath: m_Colors.m_HighlightedColor.r
-      value: 0.82
+      value: 0.90196078
       objectReference: {fileID: 0}
     - target: {fileID: 9080734455559844944, guid: 6cf4b7010f0c8ee46af1baf7d87282b6,
         type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: d41a5ccbe60c3f64590d52c99499844d,
+      objectReference: {fileID: 21300000, guid: 8ffc07ad47e753f790f2f31e799e702e,
         type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -4313,6 +4324,7 @@ GameObject:
   - component: {fileID: 1421375494}
   - component: {fileID: 1421375493}
   - component: {fileID: 1421375495}
+  - component: {fileID: 1421375566}
   m_Layer: 0
   m_Name: DifficultyEasy
   m_TagString: Untagged
@@ -4360,8 +4372,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: f5bcb81db13251f8b20cc80753a5d3a7, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4397,7 +4409,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 0.15294118, g: 0.19215687, b: 0.33333334, a: 1}
     m_HighlightedColor: {r: 0.23137255, g: 0.32156864, b: 0.4862745, a: 1}
@@ -4410,7 +4422,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 0}
     m_PressedSprite: {fileID: 0}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 21300000, guid: 0b817df6915c52ad889b901fb885a437, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -4593,7 +4605,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.96862745, b: 0.93333333, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4672,7 +4684,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5764706, g: 0.8901961, b: 0.9372549, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4771,6 +4783,7 @@ GameObject:
   - component: {fileID: 1569127885}
   - component: {fileID: 1569127884}
   - component: {fileID: 1569127886}
+  - component: {fileID: 1569127957}
   m_Layer: 0
   m_Name: DifficultyMid
   m_TagString: Untagged
@@ -4818,8 +4831,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 21300000, guid: f5bcb81db13251f8b20cc80753a5d3a7, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4855,7 +4868,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 2
   m_Colors:
     m_NormalColor: {r: 0.15294118, g: 0.19215687, b: 0.33333334, a: 1}
     m_HighlightedColor: {r: 0.23137255, g: 0.32156864, b: 0.4862745, a: 1}
@@ -4868,7 +4881,7 @@ MonoBehaviour:
     m_HighlightedSprite: {fileID: 0}
     m_PressedSprite: {fileID: 0}
     m_SelectedSprite: {fileID: 0}
-    m_DisabledSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 21300000, guid: 0b817df6915c52ad889b901fb885a437, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
     m_HighlightedTrigger: Highlighted
@@ -5128,7 +5141,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5137255, g: 0.93333334, b: 0.9137255, a: 1}
+  m_Color: {r: 0.08235294, g: 0.14509804, b: 0.30196078, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5265,7 +5278,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5137255, g: 0.93333334, b: 0.9137255, a: 1}
+  m_Color: {r: 0.44705882, g: 0.8745098, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5340,7 +5353,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.090196078, g: 0.17254902, b: 0.29803922, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5419,7 +5432,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.95686275, g: 0.972549, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.96862745, b: 0.93333333, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5923,7 +5936,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d41a5ccbe60c3f64590d52c99499844d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 356cb7142f925ef2bb51ad88f960ec84, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5932,7 +5945,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.28
+  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1972263096
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6127,3 +6140,61 @@ SceneRoots:
   - {fileID: 579305405}
   - {fileID: 411825276}
   - {fileID: 1005948022}
+--- !u!114 &440984400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440984325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffa97cfc301b4c06847d8be97668e599, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &1421375566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1421375491}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffa97cfc301b4c06847d8be97668e599, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!114 &1569127957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1569127882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffa97cfc301b4c06847d8be97668e599, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!222 &1936521410
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037001846}
+  m_CullTransparentMesh: 1
+--- !u!114 &1936521411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1037001846}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86710e43de46f6f4bac7c8e50813a599, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_AspectMode: 4
+  m_AspectRatio: 1.7777778

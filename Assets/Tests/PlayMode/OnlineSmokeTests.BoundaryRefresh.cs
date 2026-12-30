@@ -13,6 +13,7 @@ namespace Tests.PlayMode
         public IEnumerator BoundaryLiveRefresh()
         {
             yield return StartTileDuel();
+            yield return UseTileTopDown();
             var camera = Camera.main;
             var follow = camera.GetComponent<ArenaCameraFollow>();
             var player = DreamDreamGame.Active.LocalCharacter.transform;

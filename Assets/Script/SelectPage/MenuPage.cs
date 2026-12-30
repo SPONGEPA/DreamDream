@@ -12,9 +12,9 @@ namespace Script.SelectPage
     internal sealed class MenuPage : MonoBehaviour
     {
         internal static Color Tint(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-        internal static readonly Color White = Tint(0xF4F8FF), Soft = Tint(0xB8CDE8), Gold = Tint(0xFFD28A),
-            Blue = Tint(0x83EEE9), Pink = Tint(0xFFA6BC), Ink = Tint(0x0E1C39), Card = Tint(0x172C4C),
-            Edge = Tint(0x39537A), Raised = Tint(0x284365);
+        internal static readonly Color White = Tint(0xFFF7EE), Soft = Tint(0xC7DBF4), Gold = Tint(0xFFE074),
+            Blue = Tint(0x72DFFF), Pink = Tint(0xFF82B4), Ink = Tint(0x172C4C), Card = Tint(0x172C4C),
+            Edge = Tint(0x45436F), Raised = Tint(0x304E80);
         internal static Font CreateFont() => Font.CreateDynamicFontFromOSFont(new[]
             { "Microsoft YaHei UI", "Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Arial" }, 24);
 
@@ -29,6 +29,7 @@ namespace Script.SelectPage
         private bool compact;
         private Vector2 home;
         private float appeared, opacity;
+        private bool fading;
 
         private void Awake()
         {
@@ -63,7 +64,9 @@ namespace Script.SelectPage
             group.interactable = group.blocksRaycasts = true;
             compact = Compact;
             appeared = Time.unscaledTime;
-            opacity = group.alpha;
+            if (!fading) opacity = group.alpha;
+            fading = true;
+            group.alpha = opacity * .45f;
             if (floating != null) home = floating.anchoredPosition;
             root.gameObject.SetActive(true);
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -93,7 +96,9 @@ namespace Script.SelectPage
             }
             float t = Time.unscaledTime - appeared;
             if (floating != null && floatHeight > 0) floating.anchoredPosition = home + Vector2.up * (floatHeight * Mathf.Sin(t * 1.55f));
-            if (t < .26f || group.alpha != opacity) group.alpha = opacity * Mathf.SmoothStep(.8f, 1, t / .25f);
+            if (!fading) return;
+            fading = t < .18f;
+            group.alpha = fading ? opacity * Mathf.SmoothStep(.45f, 1, t / .18f) : opacity;
         }
 
         internal void Seal()

@@ -56,7 +56,7 @@ namespace Script.SelectPage
                 case "Light": return demon ? Description.Replace("梦天使", "梦恶魔") : Description;
                 case "CockroachesSea": return demon ? "分裂至 15 只，或守到超时。" : "连续清场 10 秒。";
                 case "Domino": return demon ? "打断连锁，守住终点牌。" : "保护牌路，让终点牌倒下。";
-                case "BlackAndWhite": return demon ? "踩格染黑，90 秒后黑格多胜。" : "踩格涂白，90 秒后白格多胜。";
+                case "BlackAndWhite": return demon ? "最后离格翻黑，90 秒后黑格多胜。" : "最后离格翻白，90 秒后白格多胜。";
                 case "Climbing": return "按顺序点亮星台，先抵达山顶。";
                 default: return Description;
             }
@@ -161,7 +161,7 @@ namespace Script.SelectPage
                         {
                             case "CockroachesSea": icon = Motif.Swarm; details = "清空虫群，连续保持 10 秒。"; break;
                             case "Domino": icon = Motif.Domino; details = "保护牌路，让连锁抵达终点。"; break;
-                            case "BlackAndWhite": icon = Motif.Tiles; details = "踩格染色，90 秒后比较格数。"; break;
+                            case "BlackAndWhite": icon = Motif.Tiles; details = "最后离格决定颜色，90 秒后比较格数。"; break;
                         }
                         list.Add(new MenuOption(item.id, item.mapName, MapTitle(item.mapName), details, icon, item.iconSpritePath));
                     }

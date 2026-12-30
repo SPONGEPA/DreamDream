@@ -108,7 +108,7 @@ namespace Tests.PlayMode
                 });
             }
             if (match.Map == Arena.Tiles)
-                for (int i = 0; i < frame.Owners.Length; i++) frame.Owners[i] = (byte)(i % 3);
+                for (int i = 0; i < frame.Owners.Length; i++) frame.Owners[i] = (byte)(1 + (i % 12 + i / 12) % 2);
             else if (match.Map == Arena.Domino)
             {
                 for (int i = 0; i < (full ? BattleFrame.MaxPieces : 6); i++)
@@ -175,7 +175,7 @@ namespace Tests.PlayMode
             {
                 Check(frame.Owners.Length == 96, "tile count");
                 Check(frame.PatternTime == 13.5f, "pattern timeline clock");
-                for (int i = 0; i < frame.Owners.Length; i++) Check(frame.Owners[i] == i % 3, "tile ownership");
+                for (int i = 0; i < frame.Owners.Length; i++) Check(frame.Owners[i] == 1 + (i % 12 + i / 12) % 2, "tile ownership");
             }
             if (frame.Map == Arena.Swarm)
             {
@@ -196,61 +196,68 @@ namespace Tests.PlayMode
             int paints = 0;
             var score = new BlackAndWhiteScore((index, side) => paints++);
             Check(SceneRules.TileCount == 96 && score.Remaining == 90 && score.CheckMission() == 0, "tile duration and size");
-            for (int i = 0; i < SceneRules.TileCount; i++) Check(score.OwnerAt(i) == 0, "tile not neutral on load");
+            for (int i = 0; i < SceneRules.TileCount; i++)
+                Check(score.OwnerAt(i) == 1 + (i / 12 + i % 12) % 2, "alternating opening");
+            Check(score.White == 48 && score.Black == 48 && paints == 0, "balanced opening without animation");
             Check(!score.Claim(-1, 1) && !score.Claim(96, 2, true) && !score.Claim(0, 0) && !score.Claim(1, 3), "invalid tile or team");
             score.Claim(0, 1);
-            score.Claim(0, 1);
-            score.Claim(95, 2);
-            score.Claim(12, 1);
-            score.Claim(12, 2);
-            score.Advance(1);
-            Check(score.White == 1 && score.Black == 1 && score.OwnerAt(0) == 1 && score.OwnerAt(95) == 2, "footsteps and counts");
-            Check(score.OwnerAt(12) == 0 && paints == 2, "contested neutral or duplicate paint");
             score.Claim(0, 2);
-            score.Claim(0, 1);
-            score.Claim(95, 1);
             score.Claim(95, 2);
+            score.Claim(95, 1);
+            score.Claim(2, 1);
             score.Advance(1);
-            score.Advance(15);
-            Check(score.OwnerAt(0) == 1 && score.OwnerAt(95) == 2 && paints == 2, "contested tiles changed or faded");
+            Check(score.Pressed(0) && score.OwnerAt(0) == 1 && paints == 0, "standing cannot paint");
+            score.Claim(0, 2);
             score.Claim(0, 2);
             score.Advance(1);
-            Check(score.White == 0 && score.Black == 2 && paints == 3, "white to black");
-            score.Claim(95, 1);
-            score.Advance(71.75f);
-            Check(score.White == 1 && score.Black == 1 && score.Remaining == 0.25f && score.CheckMission() == 0, "black to white before timeout");
-            score.Claim(0, 1);
-            score.Advance(0.5f);
-            Check(score.Remaining == 0 && score.White == 2 && score.Black == 0 && score.CheckMission() == 1, "last frame white win");
-            Check(!score.Claim(0, 2) && !score.Claim(95, 2, true), "late capture");
+            Check(!score.Pressed(95) && score.OwnerAt(95) == 1 && paints == 0, "simultaneous exit or same side");
+            Check(score.Pressed(0) && score.OwnerAt(0) == 1, "second player still present");
             score.Advance(1);
-            Check(score.CheckMission() == 1 && paints == 5, "result changed after timeout");
+            Check(!score.Pressed(0) && score.White == 47 && score.Black == 49 && paints == 1, "last demon left");
+            score.Claim(0, 2);
+            score.Claim(0, 1);
+            score.Advance(1);
+            score.Claim(0, 1);
+            score.Claim(1, 1);
+            score.Advance(85.75f);
+            Check(score.Remaining == .25f && score.OwnerAt(0) == 2, "last angel still present");
+            score.Claim(2, 2);
+            score.Advance(.5f);
+            Check(score.White == 49 && score.Black == 47 && score.CheckMission() == 1, "last frame win");
+            Check(score.OwnerAt(2) == 1 && !score.Claim(0, 2) && !score.Claim(95, 2, true), "no forced release on timeout");
+            score.Advance(1);
+            Check(score.CheckMission() == 1 && paints == 3, "result changed after timeout");
 
             const int middle = 3 * 12 + 5;
             score = new BlackAndWhiteScore();
             score.Claim(middle, 1, true);
+            score.Claim(middle + 1, 2);
             score.Advance(1);
-            Check(score.White == 9 && score.OwnerAt(middle + 2) == 1 && score.OwnerAt(middle - 24) == 1 &&
-                score.OwnerAt(middle + 13) == 0, "angel cross");
+            Check(score.White == 51 && score.OwnerAt(middle + 1) == 2 && score.OwnerAt(middle - 12) == 1,
+                "cross skips occupied cells");
             score.Claim(middle, 2, true);
+            score.Claim(middle, 2);
             score.Advance(89);
-            Check(score.White == 4 && score.Black == 9 && score.OwnerAt(middle + 13) == 2 && score.CheckMission() == 2, "last frame nine tile reversal");
+            Check(score.White == 44 && score.OwnerAt(middle) == 1 && score.OwnerAt(middle + 13) == 2 &&
+                score.CheckMission() == 2, "nine tile reversal excludes caster");
 
             score = new BlackAndWhiteScore();
             score.Claim(middle, 2, true);
             score.Claim(middle, 1, true);
-            score.Advance(90);
-            Check(score.OwnerAt(middle) == 0 && score.White == 4 && score.Black == 4 && score.CheckMission() == -1, "simultaneous abilities and draw");
+            score.Advance(1);
+            Check(score.OwnerAt(middle) == 1 && score.OwnerAt(middle - 1) == 2 && score.White == 44, "skill conflict");
             score = new BlackAndWhiteScore();
             score.Claim(0, 1, true);
             score.Claim(95, 2, true);
             score.Advance(1);
-            Check(score.White == 5 && score.Black == 4 && score.OwnerAt(11) == 0 && score.OwnerAt(84) == 0, "area wrapped across edge");
+            Check(score.White == 48 && score.Black == 48 && score.OwnerAt(11) == 2 && score.OwnerAt(84) == 2, "area wrapped across edge");
             for (int i = 0; i < SceneRules.TileCount; i++) score.Claim(i, 2);
+            score.Advance(1);
             score.Advance(1);
             Check(score.Black == 96 && score.White == 0 && score.CheckMission() == 0, "all tiles must not finish early");
             for (int i = 0; i < 48; i++) score.Claim(i, 1);
-            score.Advance(88);
+            score.Advance(1);
+            score.Advance(86);
             Check(score.White == 48 && score.Black == 48 && score.CheckMission() == -1, "full map draw");
         }
 
@@ -475,7 +482,7 @@ namespace Tests.PlayMode
                         RoundStats stats = guest.ReceivedStats(round, map);
                         Check(stats != null && guest.ReceivedStats(round, next) == null && guest.ReceivedStats(round - 1, map) == null,
                             "last round stats must match the original map and round");
-                        if (map == Arena.Tiles) Check(stats.White == 32 && stats.Black == 32, "final claim totals");
+                        if (map == Arena.Tiles) Check(stats.White == 48 && stats.Black == 48, "final claim totals");
                         if (map == Arena.Swarm) Check(stats.Bugs == 14 && stats.SafeTime == 0.125f, "final swarm totals");
                         if (map == Arena.Domino) Check(stats.Connected && stats.Filled == 7 && stats.Slots == 13 && stats.FinalState == 0,
                             "final route and end piece");

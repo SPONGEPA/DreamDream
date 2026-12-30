@@ -40,6 +40,7 @@ namespace DreamNet
         private BattleHud _hud;
         private bool _waiting, _ready, _closed, _applyingResult;
         private float _previousScale, _exitUntil, _sendElapsed;
+        internal bool ConfirmingExit => Time.unscaledTime < _exitUntil;
         private int _lastFrame;
 
         public OnlineBattle(OnlineView session)
@@ -135,7 +136,7 @@ namespace DreamNet
             if (!InRound) return false;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (Time.unscaledTime < _exitUntil)
+                if (ConfirmingExit)
                 {
                     if (IsHost) _room.CancelScene("房主已取消本局，请重新准备。");
                     else _room.Leave();
@@ -145,7 +146,7 @@ namespace DreamNet
             }
             if (_room.Game.State == Phase.Countdown)
             {
-                _hud.Refresh(true, Time.unscaledTime < _exitUntil);
+                _hud.Refresh(true, ConfirmingExit);
                 return true;
             }
             if (_waiting)
@@ -183,7 +184,7 @@ namespace DreamNet
                     _room.SetSceneFrame(Round, _sync.Capture(game));
                 }
             }
-            _hud.Refresh(false, Time.unscaledTime < _exitUntil);
+            _hud.Refresh(false, ConfirmingExit);
             return true;
         }
 

@@ -12,9 +12,9 @@ namespace Script.Map.BlackAndWhite
         private const float Step = 2f;
         private readonly Renderer[] _cells = new Renderer[CellCount];
         private BlackAndWhiteScore _score;
-        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
-        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        private static readonly int Tint = Shader.PropertyToID("_Color");
+        private PorcelainBoard _board;
+        private readonly bool[] _replicaPressed = new bool[CellCount];
+        private bool _firstSnapshot;
         private Vector2 _corner;
         private bool _ready;
         private bool _replica;
@@ -28,7 +28,7 @@ namespace Script.Map.BlackAndWhite
             get => _score?.Remaining ?? 0f;
             private set => _score.Remaining = value;
         }
-        public string Progress => $"剩余 {Mathf.CeilToInt(Remaining)} 秒    白 {White}    黑 {Black}    未占 {CellCount - White - Black}";
+        public string Progress => $"剩余 {Mathf.CeilToInt(Remaining)} 秒    白 {White}    黑 {Black}";
         public int OwnerAt(int index) => _score?.OwnerAt(index) ?? 0;
         internal Vector3 CenterOf(int index) => _cells[index].transform.position;
 
@@ -55,8 +55,10 @@ namespace Script.Map.BlackAndWhite
                 if (index < 0 || _cells[index] != null || !cell.TryGetComponent(out Renderer renderer))
                     throw new InvalidOperationException($"黑白块格子布局异常：{cell.name} @ {cell.position}");
                 _cells[index] = renderer;
-                Paint(index, 0);
             }
+            _firstSnapshot = _replica;
+            Array.Clear(_replicaPressed, 0, CellCount);
+            _board = PorcelainBoard.Open(root, _cells, _score);
             _dreamer = root.root.GetComponentInChildren<Script.Dreamer.PatternDreamer>();
             if (_dreamer != null)
             {
@@ -91,6 +93,7 @@ namespace Script.Map.BlackAndWhite
                 _score.Claim(CellAt(player.transform.position), player.GetRace());
             }
             _score.Advance(Time.deltaTime);
+            for (int i = 0; i < CellCount; i++) _board.SetPressed(i, _score.Pressed(i));
             if (_dreamer != null && Remaining > 0f && characters.Count > 0)
             {
                 _dreamer.Present(Remaining);
@@ -100,13 +103,14 @@ namespace Script.Map.BlackAndWhite
 
         private void Paint(int index, byte side)
         {
-            var renderer = _cells[index];
-            var color = side == 1 ? Color.white : side == 2 ? new Color(0.045f, 0.05f, 0.08f) :
-                ((index % Columns + index / Columns) % 2 == 0 ? new Color(0.31f, 0.45f, 0.66f) : new Color(0.41f, 0.56f, 0.77f));
-            renderer.GetPropertyBlock(_block);
-            _block.SetColor(BaseColor, color);
-            _block.SetColor(Tint, color);
-            renderer.SetPropertyBlock(_block);
+            _board.Turn(index, side, _firstSnapshot || _replicaPressed[index]);
+        }
+
+        internal void PressReplica(Vector3 position)
+        {
+            if (!_replica || !_ready) return;
+            int index = CellAt(position);
+            if (index >= 0) _replicaPressed[index] = true;
         }
 
         internal void ApplyReplica(float remaining, byte[] owners, float patternTime = 0f)
@@ -114,7 +118,13 @@ namespace Script.Map.BlackAndWhite
             if (!_replica || !_ready) return;
             Remaining = remaining;
             if (_dreamer != null) _dreamer.Present(remaining, patternTime);
-            for (int i = 0; i < CellCount; i++) _score.SetOwner(i, owners[i]);
+            for (int i = 0; i < CellCount; i++)
+            {
+                _score.SetOwner(i, owners[i]);
+                _board.SetPressed(i, _replicaPressed[i]);
+                _replicaPressed[i] = false;
+            }
+            _firstSnapshot = false;
         }
 
         public override int CheckMission()

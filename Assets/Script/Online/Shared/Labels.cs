@@ -39,7 +39,7 @@ namespace DreamNet
             bool angel = side == Side.Angel;
             if (arena == Arena.Domino) return angel ? "补通一路，在 S 按空格推倒终点 T" : "拆断牌路，守住终点直到时间耗尽";
             if (arena == Arena.Swarm) return angel ? "净化虫群，连续 10 秒保持清场" : "让虫群达到 15 只，或拖到超时";
-            return angel ? "踩过变白，时间到时白格更多" : "踩过变黑，时间到时黑格更多";
+            return angel ? "最后离格翻白，时间到时白格多胜" : "最后离格翻黑，时间到时黑格多胜";
         }
 
         public static string How(Arena arena, Side side)
@@ -47,7 +47,7 @@ namespace DreamNet
             bool angel = side == Side.Angel;
             if (arena == Arena.Domino) return angel ? "补最近缺口，金牌保护 10 秒" : "拆最近立牌，保护圈消失后可拆金牌";
             if (arena == Arena.Swarm) return angel ? "清除圈内至多 4 只" : "让圈内最近一只分裂";
-            return angel ? "将十字范围染白，可覆盖黑格" : "将周围九格染黑，可覆盖白格";
+            return angel ? "十字范围翻白，跳过有人站立的格子" : "九格范围翻黑，跳过有人站立的格子";
         }
 
         public static string Clock(int ticks)

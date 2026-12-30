@@ -26,11 +26,15 @@ namespace Script
         public float radius = 0.3f;
         [SerializeField, Range(0f, 10f)] private float maxSpeed = 1.7f;
         //最大加速度
-        [SerializeField, Range(0f, 30f)] private float maxAcceleration = 6f;
+        [SerializeField, Min(1f)] private float acceleration = 100f;
+        [SerializeField, Min(1f)] private float deceleration = 200f;
+        [SerializeField, Min(1f)] private float turnAcceleration = 240f;
+        [SerializeField, Min(0f)] private float skinWidth = 0.02f;
+        private bool reversing;
         //速度
         private Vector3 velocity;
         //public float speed;
-        private Vector3 oldDisplacement = Vector3.zero;
+        private Vector3 previousTarget;
         
         [SerializeField, Range(0f, 1f)] private float rotateSpeed = 1f;
         
@@ -104,13 +108,12 @@ namespace Script
             var keyboard = Keyboard.current;
             Vector2 screen = mouse != null ? mouse.position.ReadValue() : aimInput;
             Camera camera = Camera.main;
-            RaycastHit hit = default;
-            bool valid = camera != null && Physics.Raycast(Script.Map.ArenaCameraFollow.AimRay(camera, screen), out hit,
-                Mathf.Infinity, LayerMask.GetMask("land"), QueryTriggerInteraction.Ignore);
+            Vector2 move = Map.ArenaCameraFollow.WorldMovement(camera, movementInput);
+            bool valid = Map.ArenaCameraFollow.TryAim(camera, screen, transform.position, out var point);
             var input = new DreamNet.BattleInput
             {
-                X = movementInput.x, Z = movementInput.y,
-                HasAim = valid, AimX = hit.point.x, AimY = hit.point.y, AimZ = hit.point.z,
+                X = move.x, Z = move.y,
+                HasAim = valid, AimX = point.x, AimY = point.y, AimZ = point.z,
                 FireHeld = mouse != null ? mouse.leftButton.isPressed : holdFired,
                 FireTap = _fireTap || (mouse != null && mouse.leftButton.wasPressedThisFrame),
                 SkillHeld = _skillHeld, SkillTap = _skillTap,
@@ -138,15 +141,7 @@ namespace Script
         {
             Vector2 move = Vector2.ClampMagnitude(new Vector2(input.X, input.Z), 1f);
             Move(move);
-            if (input.HasAim)
-            {
-                target = new Vector3(input.AimX, input.AimY, input.AimZ);
-                Vector3 direction = target - transform.position;
-                direction.y = 0;
-                if (direction.sqrMagnitude > 0.0001f)
-                    transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.LookRotation(direction), rotateSpeed);
-                _character.GetWeapon()?.SetTarget(target);
-            }
+            if (input.HasAim) AimAt(new Vector3(input.AimX, input.AimY, input.AimZ));
             if (input.FireHeld || input.FireTap)
             {
                 _attackUntil = Time.time + 0.18f;
@@ -155,6 +150,16 @@ namespace Script
             _character.SetHoldSkill(input.SkillHeld);
             if (input.SkillTap) _character.Skill();
             PresentMotion(velocity.sqrMagnitude > 0.01f, Time.time < _attackUntil);
+        }
+
+        private void AimAt(Vector3 point)
+        {
+            target = point;
+            Vector3 direction = target - transform.position;
+            direction.y = 0;
+            if (direction.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.LookRotation(direction), rotateSpeed);
+            _character.GetWeapon()?.SetTarget(target);
         }
 
         public void PresentMotion(bool moving, bool attacking)
@@ -168,7 +173,8 @@ namespace Script
 
         public void ResetMotion()
         {
-            velocity = oldDisplacement = Vector3.zero;
+            velocity = previousTarget = Vector3.zero;
+            reversing = false;
             _attackUntil = 0;
             _skillTap = _fireTap = holdFired = _skillHeld = false;
             PresentMotion(false, false);
@@ -183,12 +189,19 @@ namespace Script
             //    player.GameObject().transform.Translate(m, Space.World);
             //}
             
-            Move(movementInput);
-            Rotate(player.gameObject.transform, aimInput.x, aimInput.y, rotateSpeed);
-
-            if (Camera.main != null)
+            var camera = Camera.main;
+            Move(Map.ArenaCameraFollow.WorldMovement(camera, movementInput));
+            if (camera != null && !camera.orthographic)
             {
-                aimLoc = Camera.main.WorldToViewportPoint(Camera.main.ScreenToWorldPoint(new Vector3(aimInput.x, aimInput.y, Camera.main.farClipPlane)));
+                Vector2 screen = Mouse.current != null ? Mouse.current.position.ReadValue() : aimInput;
+                if (Map.ArenaCameraFollow.TryAim(camera, screen, transform.position, out var point))
+                    AimAt(point);
+            }
+            else Rotate(player.gameObject.transform, aimInput.x, aimInput.y, rotateSpeed);
+
+            if (camera != null)
+            {
+                aimLoc = camera.WorldToViewportPoint(camera.ScreenToWorldPoint(new Vector3(aimInput.x, aimInput.y, camera.farClipPlane)));
             }
             
             if (holdFired)
@@ -238,116 +251,40 @@ namespace Script
 
         private void Move(Vector2 movement)
         {
-            //期望速度
-            Vector3 desiredVelocity = new Vector3(movement.x, 0, movement.y) * maxSpeed * speedScale;
-            //计算这一帧的最大速度
-            float maxSpeedChanged = maxAcceleration * Time.deltaTime;
-            
-            //限制当前速度为最大速度
-            if (velocity.x < desiredVelocity.x)
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            movement = Vector2.ClampMagnitude(movement, 1f);
+            Vector3 target = new Vector3(movement.x, 0f, movement.y) * (maxSpeed * speedScale);
+            bool stopping = target == Vector3.zero;
+            reversing = !stopping && (Vector3.Dot(velocity, target) < 0f ||
+                (reversing && Vector3.Dot(previousTarget, target) > 0f));
+            previousTarget = target;
+            float rate = stopping ? deceleration : reversing ? turnAcceleration : acceleration;
+            Vector3 startVelocity = velocity;
+            float rampTime = Mathf.Min(dt, (target - velocity).magnitude / rate);
+            velocity = Vector3.MoveTowards(velocity, target, rate * dt);
+            if (velocity == target) reversing = false;
+            Vector3 displacement = velocity * dt + (startVelocity - velocity) * (0.5f * rampTime);
+            Vector3 position = player.transform.position;
+            for (int i = 0; i < 3 && displacement.sqrMagnitude > 1e-10f; i++)
             {
-                velocity.x = Mathf.Min(velocity.x + maxSpeedChanged, desiredVelocity.x);
-            }
-            else if (velocity.x > desiredVelocity.x)
-            {
-                velocity.x = Mathf.Max(velocity.x - maxSpeedChanged, desiredVelocity.x);
-            }
- 
-            if (velocity.z < desiredVelocity.z)
-            {
-                velocity.z = Mathf.Min(velocity.z + maxSpeedChanged, desiredVelocity.z);
-            }
-            else if (velocity.z > desiredVelocity.z)
-            {
-                velocity.z = Mathf.Max(velocity.z - maxSpeedChanged, desiredVelocity.z);
-            }
-            // 得到了当前速度，就可以计算当前这一帧的位移
-            Vector3 displacement = velocity * Time.deltaTime;
-
-            Ray ray = new Ray(transform.position + new Vector3(0,1,0), displacement.normalized);
-            //Debug.DrawRay(transform.position, displacement.normalized, Color.magenta, 1);
-            RaycastHit hit;
-            //if (Physics.SphereCast(transform.position + new Vector3(0, 1, 0), radius, displacement.normalized,out hit, 3, 1<<7))
-            //{
-            //    if (Mathf.Abs((hit.point - transform.position).x) <= radius)
-            //    {
-            //        if ((hit.point - transform.position).x < 0 == displacement.x < 0)
-            //        {
-            //            displacement.x -= hit.normal.normalized.x * displacement.x;
-            //        }
-            //    }
-            //    if (Mathf.Abs((hit.point - transform.position).z) <= radius)
-            //    {
-            //        if ((hit.point - transform.position).z < 0 == displacement.z < 0)
-            //        {
-            //            displacement.z -= hit.normal.normalized.z * displacement.z;
-            //        }
-            //    }
-            //    Debug.DrawRay(hit.point, (hit.point - transform.position).normalized * 5, Color.yellow, 1);
-            //}
-            
-            if (Physics.Raycast(ray,out hit, 3, 1<<7))
-            {
-                if (Mathf.Abs((hit.point - transform.position).x) <= radius)
+                float distance = displacement.magnitude;
+                Vector3 direction = displacement / distance;
+                if (!Physics.SphereCast(position + Vector3.up, radius, direction, out RaycastHit hit,
+                        distance + skinWidth, 1 << 7, QueryTriggerInteraction.Ignore))
                 {
-                    if ((hit.point - transform.position).x < 0 == displacement.x < 0)
-                    {
-                        displacement.x = 0;
-                    }
+                    position += displacement;
+                    break;
                 }
-                if (Mathf.Abs((hit.point - transform.position).z) <= radius)
-                {
-                    if ((hit.point - transform.position).z < 0 == displacement.z < 0)
-                    {
-                        displacement.z = 0;
-                    }
-                }
-                //Debug.DrawRay(hit.point, hit.normal.normalized * 5, Color.green, 1);
+                Vector3 travel = direction * Mathf.Max(0f, hit.distance - skinWidth);
+                position += travel;
+                Vector3 normal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;
+                if (normal == Vector3.zero) break;
+                displacement = Vector3.ProjectOnPlane(displacement - travel, normal);
+                if (Vector3.Dot(velocity, normal) < 0f)
+                    velocity = Vector3.ProjectOnPlane(velocity, normal);
             }
-            
-            //Ray oldray = new Ray(transform.position, oldDisplacement.normalized);
-            //Debug.DrawRay(transform.position, oldDisplacement.normalized, Color.magenta, 1);
-            //RaycastHit oldhit;
-            //if (Physics.SphereCast(transform.position - displacement.normalized * radius, radius, oldDisplacement.normalized,out oldhit, 3, 1<<7))
-            //{
-            //    if (Mathf.Abs((oldhit.point - transform.position).x) <= radius)
-            //    {
-            //        if ((oldhit.point - transform.position).x < 0 == oldDisplacement.x < 0)
-            //        {
-            //            oldDisplacement.x -= (hit.normal * 100).normalized.x * oldDisplacement.x;
-            //        }
-            //    }
-            //    if (Mathf.Abs((oldhit.point - transform.position).z) <= radius)
-            //    {
-            //        if ((oldhit.point - transform.position).z < 0 == oldDisplacement.z < 0)
-            //        {
-            //            oldDisplacement.z -= (hit.normal * 100).normalized.z * oldDisplacement.z;
-            //        }
-            //    }
-            //    Debug.DrawRay(oldhit.point, (hit.normal * 100).normalized * 5, Color.green, 1);
-            //}
-            
-            //Ray rayforward = new Ray(transform.position, Vector3.forward);
-            //Ray rayback = new Ray(transform.position, Vector3.back);
-            //Ray rayleft = new Ray(transform.position, Vector3.left);
-            //Ray rayright = new Ray(transform.position, Vector3.right);
-            //Ray[] rays = new[] { rayforward, rayback, rayleft, rayright };
-            //RaycastHit hits;
-            //for (int i = 0; i < 4; i++)
-            //{
-            //    if (Physics.Raycast(rays[i],out hits, radius))
-            //    {
-            //        Debug.DrawRay(hits.point, hits.normal.normalized * 5, Color.green, 1);
-            //        displacement -= new Vector3(hits.normal.normalized.x * displacement.x, 
-            //            hits.normal.normalized.y * displacement.y,
-            //            hits.normal.normalized.z * displacement.z);
-            //    }
-            //}
-            // 将物体的当前位置，累加上这一帧的位移，就是最终的移动
-            player.transform.position += displacement;
-            //player.GetComponent<Rigidbody>().velocity = velocity;
-            //player.gameObject.transform.localPosition += displacement;
-            oldDisplacement = displacement;
+            player.transform.position = position;
         }
         
         /// <summary>
@@ -532,8 +469,8 @@ namespace Script
 
         public void OnGameOver()
         {
-            velocity = Vector3.zero;
-            maxAcceleration = 0;
+            velocity = previousTarget = Vector3.zero;
+            reversing = false;
             maxSpeed = 0;
         }
     }

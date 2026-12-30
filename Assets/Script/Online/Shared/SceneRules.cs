@@ -71,7 +71,7 @@ namespace DreamNet
             bool angel = side == Side.Angel;
             if (map == Arena.Domino) return angel ? "保护牌路，让连锁推倒终点牌。" : "破坏中间牌，守住终点直到时间耗尽。";
             if (map == Arena.Swarm) return angel ? "命中消灭蟑螂，连续清场 10 秒。" : "命中使蟑螂分裂，达到 15 只或守到超时。";
-            return angel ? "踩格变白，结束时白格比黑格多。" : "踩格变黑，结束时黑格比白格多。";
+            return angel ? "最后离格翻白，时间到时白格多胜。" : "最后离格翻黑，时间到时黑格多胜。";
         }
 
         public static string How(Arena map, Side side)
@@ -79,7 +79,7 @@ namespace DreamNet
             bool angel = side == Side.Angel;
             if (map == Arena.Domino) return angel ? "在瞄准点补牌，场上最多 3 张金牌。" : "靠近立牌后推倒，不能直接推终点牌。";
             if (map == Arena.Swarm) return angel ? "清除自身附近的蟑螂。" : "让附近一只蟑螂额外分裂。";
-            return angel ? "向上下左右各延伸两格，可覆盖黑格。" : "将脚下及周围一圈染黑，可覆盖白格。";
+            return angel ? "十字向四方各延伸两格，只翻无人站立的格子。" : "九格范围内翻黑，跳过有人站立的格子。";
         }
     }
 }

@@ -9,6 +9,9 @@ namespace DreamNet
         public GameObject Occupied;
         public Text Empty, Number, Nickname, Summary, Team, Status;
         public Color Angel, Demon, Gold, Muted;
+        public Image TeamBadge, StatusBadge;
+        public GameObject LocalFrame;
+        public Sprite Dawn, Dusk, Crown, ReadyBadge, IdleBadge;
 
         private int id, character, weapon;
         private bool mine, ready;
@@ -43,8 +46,13 @@ namespace DreamNet
             Summary.text = describe(player);
             Team.text = Labels.Team(team);
             Number.color = Team.color = team == Side.Angel ? Angel : team == Side.Demon ? Demon : Muted;
-            Status.text = id == 1 ? "房主" : ready ? "已准备" : "未准备";
-            Status.color = id == 1 ? Gold : ready ? Angel : Muted;
+            LocalFrame.SetActive(mine);
+            TeamBadge.sprite = team == Side.Angel ? Dawn : team == Side.Demon ? Dusk : null;
+            TeamBadge.enabled = TeamBadge.sprite != null;
+            bool host = id == 1;
+            StatusBadge.sprite = host ? Crown : ready ? ReadyBadge : IdleBadge;
+            Status.text = host ? "房主" : ready ? "已准备" : "未准备";
+            Status.color = host ? Gold : ready ? new Color32(121, 233, 192, 255) : Muted;
         }
     }
 }

@@ -12,6 +12,7 @@ namespace DreamNet
         private readonly Script.Map.ArenaCameraFollow _follow;
         private readonly Font _font;
         private readonly Text _message, _skill;
+        private readonly Script.IManager.BattlePanel _panel;
         private readonly Text[] _names = new Text[Match.Capacity];
         private static readonly Color Angel = new Color(0.55f, 0.94f, 1f);
         private static readonly Color Demon = new Color(1f, 0.58f, 0.73f);
@@ -22,6 +23,7 @@ namespace DreamNet
             _camera = Camera.main;
             _canvas = GameObject.Find("Canvas")?.GetComponent<RectTransform>();
             if (_camera == null || _canvas == null) throw new InvalidOperationException("战斗场景缺少原摄像机或 HUD");
+            _panel = _canvas.GetComponent<Script.IManager.BattlePanel>();
             _font = GameObject.Find("missionIntroduceUI")?.GetComponent<Text>()?.font;
             if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var topRight = new Vector2(1, 1);
@@ -70,11 +72,15 @@ namespace DreamNet
         {
             var local = _battle.GetMember(_battle.LocalId).Character;
             Side team = (Side)local.GetRace();
-            _message.color = team == Side.Angel ? Angel : Demon;
-            string tip = loading ? "等待所有玩家载入场景…" : "WASD 移动    鼠标瞄准    左键射击    Esc 退出";
+            _message.color = confirming ? new Color32(255, 224, 116, 255) : team == Side.Angel ? Angel : Demon;
+            if (_panel != null)
+                _panel.signalIcon.sprite = confirming ? _panel.exit : loading ? _panel.waiting : _panel.controls;
+            string tip = loading ? "等待所有玩家载入场景…" : _camera != null && !_camera.orthographic
+                ? "WASD 移动  鼠标转向瞄准  左键射击  Esc 退出"
+                : "WASD 移动    鼠标瞄准    左键射击    Esc 退出";
             if (confirming) tip = _battle.IsHost ? "再按 Esc 取消本局并返回房间" : "再按 Esc 离开房间，本局将取消";
             _message.text = $"P{_battle.LocalId}  ·  {Labels.Team(team)}  /  {_battle.Players.Count} 人\n{tip}";
-            if (_skill != null) _skill.text = _battle.SkillStatus;
+            if (_skill != null) _skill.text = _panel != null ? _panel.SkillCaption(_battle.SkillStatus) : _battle.SkillStatus;
             foreach (Runner seat in _battle.Players)
             {
                 var player = _battle.GetMember(seat.Id).Character;
@@ -92,10 +98,19 @@ namespace DreamNet
                 var player = _battle.GetMember(seat.Id).Character;
                 var name = _names[seat.Id - 1];
                 var screen = _camera.WorldToScreenPoint(player.transform.position + Vector3.up * 2f);
-                name.enabled = screen.z > 0 && _camera.pixelRect.Contains(screen);
-                if (!name.enabled) continue;
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvas, screen, null, out Vector2 point);
-                name.rectTransform.anchoredPosition = point + Vector2.up * 16;
+                name.enabled = screen.z > 0 && _camera.pixelRect.Contains(screen) &&
+                    (seat.Id == _battle.LocalId || Script.Map.ArenaCameraFollow.Visible(_camera, player.transform.position));
+                if (name.enabled)
+                {
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvas, screen, null, out Vector2 point);
+                    name.rectTransform.anchoredPosition = point + Vector2.up * 16;
+                }
+                if (_panel != null)
+                {
+                    bool angel = seat.Team == Side.Angel;
+                    _panel.onlinePlates[seat.Id - 1].Place(name, angel ? _panel.dawn : _panel.dusk,
+                        player.IsDead, angel ? Angel : Demon);
+                }
             }
         }
     }

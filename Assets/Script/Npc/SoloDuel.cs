@@ -93,6 +93,8 @@ namespace Script.Npc
             pulseDelay = hard ? .95f : easy ? 2.65f : 1.65f;
         }
 
+        internal float LocalCooldown => Mathf.Max(0f, localReady - clock);
+
         internal string AbilityText
         {
             get
@@ -178,21 +180,21 @@ namespace Script.Npc
         private void PickTile(BlackAndWhiteRuleHandler tiles, Vector3 here)
         {
             int side = rival.GetRace();
-            if (tileGoal >= 0 && tiles.OwnerAt(tileGoal) != side && tiles.CellAt(here) != tileGoal) return;
+            int current = tiles.CellAt(here);
+            if (tileGoal >= 0 && tiles.OwnerAt(tileGoal) != side && current != tileGoal) return;
             float best = float.PositiveInfinity;
             tileGoal = -1;
             for (int i = 0; i < BlackAndWhiteRuleHandler.CellCount; i++)
             {
-                int owner = tiles.OwnerAt(i);
-                if (owner == side) continue;
+                if (i == current || tiles.OwnerAt(i) == side) continue;
                 var center = tiles.CenterOf(i);
-                float cost = Flat(center - here).sqrMagnitude * (owner == 0 ? 1 : .44f);
+                float cost = Flat(center - here).sqrMagnitude;
                 if (cost >= best) continue;
                 best = cost;
                 tileGoal = i;
                 destination = center;
             }
-            if (tileGoal < 0) destination = tiles.CenterOf(42);
+            if (tileGoal < 0) destination = tiles.CenterOf(current == 42 ? 43 : 42);
         }
 
         private void PickBug(CockroachesSeaRuleHandler swarm, Vector3 here)

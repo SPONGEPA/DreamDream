@@ -100,10 +100,11 @@ namespace Script.PageState
                 caption += (int)Result.Team == _winnerRace ? "    ·    我方胜利" : "    ·    我方落败";
             view.Mode.text = caption;
             view.Title.text = title;
-            view.Title.color = view.Star.color = accent;
+            view.Title.color = accent;
             view.Map.text = MenuOption.MapTitle(Result?.MapKey);
             view.Loadout.text = Result?.Loadout ?? "";
             view.ShowStats(Result?.RaceStats ?? StatValues(Result?.MapKey, Result?.Stats));
+            view.Present(_draw, _winnerRace, (int)(Result?.Team ?? Side.None));
 
             bool replay = !online && Result != null;
             page.Bind(view.ShowActions(online, guest, replay), OnReturnMainMenuBtnClick);
@@ -120,7 +121,7 @@ namespace Script.PageState
                 case "BlackAndWhite":
                     Add("白格  ·  梦天使", stats.White.ToString());
                     Add("黑格  ·  梦恶魔", stats.Black.ToString());
-                    Add("未占领", (SceneRules.TileCount - stats.White - stats.Black).ToString());
+                    Add("格数差", Mathf.Abs(stats.White - stats.Black).ToString());
                     break;
                 case "CockroachesSea":
                     Add("剩余蟑螂", stats.Bugs + " 只");

@@ -81,12 +81,14 @@ namespace Script.Map
         {
             if (camera != _camera || _player == null) return;
             Vector3 center = _player.TransformPoint(_center);
-            if (_model != null) FitSilhouette(camera, center);
+            if (camera.orthographic && _model != null) FitSilhouette(camera, center);
             int start = 0;
             if (_cabinet.HasValue)
             {
-                var sight = new Ray(center, -camera.transform.forward);
-                if (!_cabinet.Value.Contains(center) && !_cabinet.Value.IntersectRay(sight)) start = _obstacleCount;
+                var direction = camera.transform.position - center;
+                var sight = new Ray(center, camera.orthographic ? -camera.transform.forward : direction.normalized);
+                if (!_cabinet.Value.Contains(center) && (!_cabinet.Value.IntersectRay(sight, out float hit) ||
+                    (!camera.orthographic && hit > direction.magnitude))) start = _obstacleCount;
             }
             if (_waitingForDreamer) FindDreamer();
             for (int i = start; i < _foreground.Count; i++)
