@@ -10,6 +10,8 @@ namespace Script.SelectPage
         [SerializeField] internal DreamArt motif;
         [SerializeField] internal Image icon;
         [SerializeField] internal DreamArt star;
+        [SerializeField] private GameObject characterStand;
+        [SerializeField] private GameObject characterGlow;
 
         internal void Show(MenuOption item, bool demon = false)
         {
@@ -23,6 +25,9 @@ namespace Script.SelectPage
             }
             icon.sprite = demon && item.Key == "Light" ? MenuOption.Illustration("Dusk") : item.IconSprite;
             icon.gameObject.SetActive(icon.sprite != null);
+            bool character = icon.sprite != null && (item.Key == "Light" || item.Key == "Gale");
+            if (characterStand != null) characterStand.SetActive(character);
+            if (characterGlow != null) characterGlow.SetActive(character);
             motif.gameObject.SetActive(icon.sprite == null);
             bool fallback = item.Icon == Motif.Orbit && icon.sprite == null;
             star.gameObject.SetActive(fallback);

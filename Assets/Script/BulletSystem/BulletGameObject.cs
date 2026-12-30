@@ -14,6 +14,9 @@ namespace Script.Charactor
 
         [Tooltip("保持模型预制体的世界尺寸，不继承逻辑弹的缩放。")]
         public bool keepModelScale;
+        [SerializeField] private MeshRenderer core;
+        [SerializeField] private Material dangerMaterial;
+        [SerializeField] private Material friendlyMaterial;
 
         internal GameObject CreateVisual(Transform owner)
         {
@@ -108,6 +111,13 @@ namespace Script.Charactor
 
         public void DistinguishBulletGameObject()
         {
+            if (core != null)
+            {
+                var local = _game?.LocalCharacter;
+                bool friendly = local != null && m_belong != 0 && m_belong == local.GetBelong();
+                core.sharedMaterial = friendly ? friendlyMaterial : dangerMaterial;
+            }
+
             TrailRenderer trailRenderer = Trail != null ? Trail.GetComponent<TrailRenderer>() : null;
             if (trailRenderer == null)
             {

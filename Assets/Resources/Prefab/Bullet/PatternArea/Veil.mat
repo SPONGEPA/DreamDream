@@ -52,8 +52,8 @@ Material:
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.1882353, b: 0.35686275, a: 0.29803923}
-    - _Color: {r: 1, g: 0.18823525, b: 0.35686272, a: 0.29803923}
+    - _BaseColor: {r: 1, g: 0.1882353, b: 0.35686275, a: 0.19}
+    - _Color: {r: 1, g: 0.18823525, b: 0.35686272, a: 0.19}
   m_BuildTextureStacks: []
 --- !u!114 &378471011573927048
 MonoBehaviour:

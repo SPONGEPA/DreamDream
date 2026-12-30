@@ -229,7 +229,7 @@ namespace Script.Charactor
             }
 
             Renderer renderer = transform.GetComponent<Renderer>();
-            if (renderer == null)
+            if (renderer == null || !renderer.enabled)
             {
                 return;
             }

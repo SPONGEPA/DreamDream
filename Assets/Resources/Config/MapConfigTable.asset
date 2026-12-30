@@ -39,7 +39,7 @@ MonoBehaviour:
       artPrefabScale: 1
       buildWhiteBoxField: 0
       skyboxMaterialPath: 
-      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      ambientColor: {r: 0.43, g: 0.47, b: 0.55, a: 1}
       buildLight: 1
       lightColor: {r: 1, g: 1, b: 1, a: 1}
       lightIntensity: 1.1
@@ -85,7 +85,7 @@ MonoBehaviour:
       artPrefabScale: 1
       buildWhiteBoxField: 0
       skyboxMaterialPath: 
-      ambientColor: {r: 0.42, g: 0.4, b: 0.46, a: 1}
+      ambientColor: {r: 0.48, g: 0.46, b: 0.56, a: 1}
       buildLight: 1
       lightColor: {r: 1, g: 0.96, b: 0.88, a: 1}
       lightIntensity: 1.15
@@ -116,24 +116,37 @@ MonoBehaviour:
   - id: 2
     mapName: BlackAndWhite
     displayName: "\u9ED1\u767D\u683C"
-    description: "\u8E29\u4EAE\u6240\u6709\u683C\u5B50\uFF0C\u628A\u68A6\u5883\u6DC2\u6210\u5355\u4E00\u989C\u8272\u3002"
+    description: "\u9ED1\u767D\u5404 48 \u683C\uFF0C\u8E29\u4E0B\u4E0D\u53D8\u8272\uFF0C\u6700\u540E\u79BB\u5F00\u7684\u4EBA\u51B3\u5B9A\u989C\u8272\u3002"
     dreamerPrefabPath: 
     iconSpritePath: 
     ruleHandlerTypeName: Script.Map.BlackAndWhite.BlackAndWhiteRuleHandler
     missions:
     - race: 0
-      description: "\u628A\u5168\u90E8\u683C\u5B50\u8E29\u6210\u540C\u4E00\u989C\u8272\u3002"
+      description: "\u6700\u540E\u79BB\u683C\u51B3\u5B9A\u989C\u8272\uFF0C90 \u79D2\u540E\u5DF1\u65B9\u683C\u6570\u591A\u5373\u83B7\u80DC\u3002"
       goalType: 0
       goalValue: 0
       failValue: -1
     arena:
       artPrefabPath: Prefab/Map/BlackAndWhite/BlackAndWhite
+      cameraMode: 1
+      thirdPerson:
+        distance: 8
+        pitch: 30
+        yaw: 0
+        fieldOfView: 60
+        targetHeight: 1.2
+        lookAhead: 1.5
+        smoothTime: 0.12
+        sensitivity: 0.18
+        avoidObstacles: 1
+        collisionRadius: 0.25
+        minDistance: 2.5
       artPrefabPosition: {x: 0, y: 3, z: 0}
       artPrefabRotationY: 0
       artPrefabScale: 1
       buildWhiteBoxField: 0
       skyboxMaterialPath: 
-      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      ambientColor: {r: 0.68, g: 0.68, b: 0.72, a: 1}
       buildLight: 1
       lightColor: {r: 1, g: 1, b: 1, a: 1}
       lightIntensity: 1.1
@@ -172,7 +185,7 @@ MonoBehaviour:
       artPrefabScale: 1
       buildWhiteBoxField: 1
       skyboxMaterialPath: 
-      ambientColor: {r: 0.35, g: 0.37, b: 0.42, a: 1}
+      ambientColor: {r: 0.43, g: 0.51, b: 0.61, a: 1}
       buildLight: 1
       lightColor: {r: 1, g: 1, b: 1, a: 1}
       lightIntensity: 1.1

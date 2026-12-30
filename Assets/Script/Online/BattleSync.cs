@@ -212,7 +212,12 @@ namespace DreamNet
                 SyncDirector(_dreamer.playableDirector, Frame.StartTime);
                 SyncDirector(_dreamer.playableDirectorStopAttack, Frame.StopTime);
             }
-            if (game.Rules is BlackAndWhiteRuleHandler tiles) tiles.ApplyReplica(Frame.Remaining, Frame.Owners, Frame.PatternTime);
+            if (game.Rules is BlackAndWhiteRuleHandler tiles)
+            {
+                foreach (var actor in Frame.Actors)
+                    if (actor.Hp > 0) tiles.PressReplica(Position(actor.Pose));
+                tiles.ApplyReplica(Frame.Remaining, Frame.Owners, Frame.PatternTime);
+            }
             else if (game.Rules is DominoRuleHandler domino) domino.ApplyReplica(Frame);
             else if (game.Rules is CockroachesSeaRuleHandler swarm)
             {

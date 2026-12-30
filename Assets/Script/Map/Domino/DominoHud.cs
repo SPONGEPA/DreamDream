@@ -16,6 +16,7 @@ namespace Script.Map.Domino
     public class DominoHud : MonoBehaviour
     {
         private DominoRuleHandler _handler;
+        private Script.IManager.BattlePanel _panel;
         private Text _timerText;
         private Text _chainText;
         private Text _skillText;
@@ -42,6 +43,7 @@ namespace Script.Map.Domino
 
             if (canvas.TryGetComponent<Script.IManager.BattlePanel>(out var panel))
             {
+                _panel = panel;
                 _timerText = panel.timer;
                 _chainText = panel.chain;
                 _skillText = panel.dominoSkill;
@@ -118,6 +120,7 @@ namespace Script.Map.Domino
 
             bool danger = remain < 30f;
             _timerText.color = danger ? Danger : Normal;
+            if (_panel != null) _panel.clockIcon.color = danger ? new Color32(255, 128, 143, 255) : Color.white;
 
             // 倒计时 < 30s 时跟着心跳缩放，制造压迫感。
             if (danger)
@@ -156,19 +159,35 @@ namespace Script.Map.Domino
 
             _chainText.text = $"{routeInfo}\n{status}   ·   场上直立 {_handler.StandingCount}/{_handler.dominoMax}";
             _chainText.color = _handler.Cascading ? new Color(1f, 0.9f, 0.4f) : Normal;
+            if (_panel != null)
+                _panel.chainIcon.color = _handler.Cascading ? new Color32(255, 224, 116, 255) :
+                    _handler.ChainConnected ? new Color32(121, 233, 192, 255) : new Color32(173, 195, 225, 255);
         }
 
         private void UpdateSkill()
         {
             if (_skillText == null) return;
 
-            var online = DreamDreamGame.Active?.Online;
+            var game = DreamDreamGame.Active;
+            var online = game?.Online;
+            if (_skill == null && online == null) _skill = FindSkillController();
+            if (_panel != null)
+            {
+                var local = game?.LocalCharacter;
+                bool demon = local != null && local.GetRace() == 2;
+                var member = online?.GetMember(online.LocalId);
+                float left = online != null ? member?.Cooldown ?? 0f :
+                    demon ? _handler.PushCooldownLeft : _handler.GoldenCooldownLeft;
+                bool playing = online != null ? online.Playing && member != null : _skill != null;
+                _panel.ShowCooldown(local == null ? null : demon ? _panel.push : _panel.golden, left,
+                    demon ? _handler.pushCD : _handler.goldenCD, playing && local != null && !local.IsDead,
+                    _skill != null ? _skill.skillKey : UnityEngine.InputSystem.Key.Q);
+            }
             if (online != null)
             {
-                _skillText.text = online.SkillStatus;
+                _skillText.text = _panel != null ? _panel.SkillCaption(online.SkillStatus) : online.SkillStatus;
                 return;
             }
-            if (_skill == null) _skill = FindSkillController();
 
             int race = 1;
             if (_skill != null)
@@ -177,9 +196,17 @@ namespace Script.Map.Domino
                 if (owner != null) race = owner.GetRace();
             }
 
+            float remaining = race == 2 ? _handler.PushCooldownLeft : _handler.GoldenCooldownLeft;
+            string state = remaining > 0 ? $"冷却 {remaining:F1}s" : "就绪";
+            string prefix = _panel == null ? "[Q] " : "";
             string line = race == 2
-                ? $"[Q] 蛮力推倒　冷却 {_handler.PushCooldownLeft:F0}s　生效距离 {_handler.pushRange:F1}"
-                : $"[Q] 黄金骨牌　冷却 {_handler.GoldenCooldownLeft:F0}s　场上 {_handler.GoldenAlive}/{_handler.goldenMax}";
+                ? $"{prefix}蛮力推倒　{state}　生效距离 {_handler.pushRange:F1}"
+                : $"{prefix}黄金骨牌　{state}　场上 {_handler.GoldenAlive}/{_handler.goldenMax}";
+            if (game?.LocalCharacter != null && game.LocalCharacter.IsDead)
+            {
+                _skillText.text = "已倒地";
+                return;
+            }
 
             string feedback = _skill != null ? _skill.LastFeedback : "";
             _skillText.text = string.IsNullOrEmpty(feedback) ? line : line + "\n" + feedback;
