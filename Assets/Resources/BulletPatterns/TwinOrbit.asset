@@ -13,12 +13,40 @@ MonoBehaviour:
   m_Name: TwinOrbit
   m_EditorClassIdentifier: 
   delay: 0.35
-  fireRate: 1.6
-  waveCount: 3
+  fireRate: 2
+  waveCount: 4
   loop: 0
   layers:
   - layerName: "\u53CC\u661F \xB7 \u987A\u65CB"
+    layerType: 0
     anchor: 0
+    flightTime: 1.5
+    arcHeight: 2.5
+    rollRadius: 0.8
+    pushClearance: 0.2
+    landingDamage: 1
+    sidePush: 1
+    shatterAtEdge: 1
+    showLandingWarning: 1
+    interactWithGround: 1
+    rangeTemplate: {fileID: 0}
+    rangeYaw: 0
+    rangeFollowsEmitter: 0
+    warningAnchor: 0
+    fixedPosition: {x: 0, y: 0, z: 0}
+    relativeToEmitter: 0
+    useMapBounds: 1
+    randomBounds:
+      serializedVersion: 2
+      x: -8
+      y: -5
+      width: 16
+      height: 10
+    randomOffsetRadius: 0
+    warningCount: 1
+    warningInterval: 0.2
+    warningEffect: {fileID: 0}
+    impactEffect: {fileID: 0}
     areaRadius: 1.8
     warningSeconds: 1.5
     areaDamage: 12
@@ -28,17 +56,45 @@ MonoBehaviour:
     speedOverride: 4.6
     belong: 0
     shape: 1
-    count: 5
+    count: 10
     rows: 1
     cols: 1
     originOffset: {x: 0, y: 0.5, z: 0}
-    radius: 1.2
+    radius: 0.5
     spacing: 0.5
     baseAngle: 0
     angleRange: 60
     spinPerWave: 13
   - layerName: "\u53CC\u661F \xB7 \u9006\u65CB"
+    layerType: 0
     anchor: 0
+    flightTime: 1.5
+    arcHeight: 2.5
+    rollRadius: 0.8
+    pushClearance: 0.2
+    landingDamage: 1
+    sidePush: 1
+    shatterAtEdge: 1
+    showLandingWarning: 1
+    interactWithGround: 1
+    rangeTemplate: {fileID: 0}
+    rangeYaw: 0
+    rangeFollowsEmitter: 0
+    warningAnchor: 0
+    fixedPosition: {x: 0, y: 0, z: 0}
+    relativeToEmitter: 0
+    useMapBounds: 1
+    randomBounds:
+      serializedVersion: 2
+      x: -8
+      y: -5
+      width: 16
+      height: 10
+    randomOffsetRadius: 0
+    warningCount: 1
+    warningInterval: 0.2
+    warningEffect: {fileID: 0}
+    impactEffect: {fileID: 0}
     areaRadius: 1.8
     warningSeconds: 1.5
     areaDamage: 12
@@ -48,7 +104,7 @@ MonoBehaviour:
     speedOverride: 3.4
     belong: 0
     shape: 1
-    count: 5
+    count: 10
     rows: 1
     cols: 1
     originOffset: {x: 0, y: 0.5, z: 0}

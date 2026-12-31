@@ -108,6 +108,7 @@ namespace Script.Map.Domino
 
         public DominoChainSolver Solver => _solver;
         public DominoDreamer Dreamer => _dreamer;
+        private ArenaCameraView _cameraView;
         public float RemainTime => _remainTime;
         public float TimeLimit => timeLimit;
         public int StandingCount => _standing.Count;
@@ -167,7 +168,8 @@ namespace Script.Map.Domino
             GameObject dreamerGo = new GameObject("DominoDreamer");
             _dreamer = dreamerGo.AddComponent<DominoDreamer>();
             _dreamer.placeInterval = placeInterval;
-            _dreamer.BuildVisual(_startPedestal + new Vector3(0f, 0f, -14f), DominoRuntime.TableY);
+            var seat = Config?.arena?.dreamerSpawnPosition ?? new Vector3(0f, 0f, 28f);
+            _dreamer.BuildVisual(seat, DominoRuntime.TableY);
             if (!_replica) _dreamer.Initialize(this, routes, finalWeight, pushRatio);
 
             _hud = _host.gameObject.AddComponent<DominoHud>();
@@ -248,7 +250,7 @@ namespace Script.Map.Domino
             _remainTime = frame.Remaining;
             _cascading = frame.Cascading;
             _replicaConnected = frame.Connected;
-            _dreamer.Hand.SetPositionAndRotation(DreamNet.BattleSync.Position(frame.Hand), DreamNet.BattleSync.Rotation(frame.Hand));
+            _dreamer.ApplyHandPose(DreamNet.BattleSync.Position(frame.Hand), DreamNet.BattleSync.Rotation(frame.Hand));
             ReplicaRoute = frame.Route < 0 ? "路线：--" :
                 $"路线 {frame.Route + 1}/{frame.RouteCount}：{frame.Filled}/{frame.Slots} 槽位（g={frame.Growth:F2}）";
             _present.Clear();
@@ -282,10 +284,19 @@ namespace Script.Map.Domino
                 _standing.Add(piece);
                 if (piece.IsGolden) _goldenPieces.Add(piece);
             }
+            UpdateCameraBlocker();
+        }
+
+        private void UpdateCameraBlocker()
+        {
+            if (_cameraView != null)
+                _cameraView.OrbitBlocker = _finalPiece != null ? _finalPiece.Body : null;
         }
 
         private void OnGameOver()
         {
+            if (_cameraView != null) _cameraView.OrbitBlocker = null;
+            _cameraView = null;
             _mirrors.Clear();
             if (Current == this) Current = null;
         }
@@ -308,6 +319,8 @@ namespace Script.Map.Domino
             if (asset == null) asset = DominoRouteAsset.LoadDefault();
 
             GameObject floor = GameObject.Find("floor");
+            _cameraView = holder != null ? holder.GetComponentInParent<ArenaCameraView>() : null;
+            if (_cameraView == null && floor != null) _cameraView = floor.GetComponentInParent<ArenaCameraView>();
             DominoRuntime.TableY = floor != null ? floor.transform.position.y : 0f;
 
             if (holder != null)
@@ -402,6 +415,7 @@ namespace Script.Map.Domino
             _finalPiece = _pool.Rent(_finalPedestal, forward);
             _finalPiece.Setup(this, _nextNodeId++, finalWeight, DominoColor.White);
             _finalPiece.IsFinal = true;
+            UpdateCameraBlocker();
             _standing.Add(_finalPiece);
 
             _solver.AddNode(_finalPiece.NodeId, _finalPedestal, forward, _finalPiece.Weight,

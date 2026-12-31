@@ -26,7 +26,15 @@ Material:
     m_Floats:
     - _Burst: 0
     - _Symbol: 0
+    - _Finish: 0
+    - _BulletSize: 1
+    - _GlossStrength: 0.9
+    - _GlossSoftness: 0.18
+    - _Transparency: 0.32
+    - _RimStrength: 0.62
+    - _JellyStrength: 0.026
     m_Colors:
-    - _BaseColor: {r: 1.000000, g: 0.149020, b: 0.388235, a: 1}
+    - _BaseColor: {r: 1, g: 0.223529, b: 0.470588, a: 1}
+    - _StripeColor: {r: 1, g: 0.65, b: 0.83, a: 1}
     - _EdgeColor: {r: 0.254902, g: 0.058824, b: 0.250980, a: 1}
   m_BuildTextureStacks: []

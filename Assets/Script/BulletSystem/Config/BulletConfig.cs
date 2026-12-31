@@ -60,6 +60,9 @@ namespace Script.Charactor.Bullet
         [Tooltip("运动类型，决定运行时使用哪个运动策略。")]
         public BulletMoveType moveType = BulletMoveType.Straight;
 
+        [Tooltip("物理弹幕：接地轨迹可触发地图交互，不改变刚体模拟方式。")]
+        public bool isPhysical;
+
         [Tooltip("追踪强度（仅 Tracking 生效），越大转向越快。")]
         [Range(0f, 3f)] public float trackPower = 1f;
     }

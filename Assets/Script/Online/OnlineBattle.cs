@@ -156,7 +156,25 @@ namespace DreamNet
                 GetMember(LocalId).Handler.ResetMotion();
                 _sendElapsed = 1f / Match.Rate;
             }
-            if (Playing) _room.Submit(GetMember(LocalId).Handler.CaptureIntent());
+            if (Playing)
+            {
+                var local = GetMember(LocalId);
+                var input = local.Handler.CaptureIntent();
+                if (input.MapTap && game.Rules is DominoRuleHandler && local.Character.GetRace() == 1 &&
+                    Camera.main != null && !Camera.main.orthographic)
+                {
+                    if (input.HasAim && DominoSkillController.TryGroundAim(Camera.main, out var hit))
+                    {
+                        var origin = local.Character.transform.position;
+                        input.WeaponYawRadians = Mathf.Atan2(input.AimX - origin.x, input.AimZ - origin.z);
+                        input.AimX = hit.x;
+                        input.AimY = 0f;
+                        input.AimZ = hit.z;
+                    }
+                    else input.MapTap = false;
+                }
+                _room.Submit(input);
+            }
             if (!InRound) return false;
             if (IsHost)
             {
@@ -168,7 +186,20 @@ namespace DreamNet
                     if (member.FeedbackTime <= 0) member.Feedback = 0;
                     BattleInput intent = _room.Consume(player.Id);
                     if (member.Character.IsDead) continue;
-                    member.Handler.SimulateIntent(intent);
+                    var weapon = intent;
+                    if (intent.MapAimIsCurrent && intent.HasAim && game.Rules is DominoRuleHandler &&
+                        member.Character.GetRace() == 1)
+                    {
+                        var origin = member.Character.transform.position;
+                        var direction = intent.WeaponYawRadians is float yaw
+                            ? new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw))
+                            : new Vector3(intent.AimX - origin.x, 0f, intent.AimZ - origin.z);
+                        var target = origin + direction.normalized * 50f;
+                        weapon.AimX = target.x;
+                        weapon.AimY = target.y;
+                        weapon.AimZ = target.z;
+                    }
+                    member.Handler.SimulateIntent(weapon);
                     if (intent.MapTap) UseMapSkill(game, member, intent);
                 }
             }
@@ -207,8 +238,8 @@ namespace DreamNet
             }
             else if (game.Rules is DominoRuleHandler domino)
             {
-                used = member.DominoSkill != null && member.DominoSkill.UseOnlineSkill(intent.HasAim,
-                    new Vector3(intent.AimX, intent.AimY, intent.AimZ));
+                used = member.DominoSkill != null && member.DominoSkill.UseOnlineSkill(intent.HasMapAim,
+                    new Vector3(intent.MapAimX, intent.MapAimY, intent.MapAimZ));
                 cooldown = member.Character.GetRace() == 1 ? domino.goldenCD : domino.pushCD;
             }
             if (used) member.Cooldown = cooldown;

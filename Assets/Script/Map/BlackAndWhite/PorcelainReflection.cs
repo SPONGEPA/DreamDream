@@ -117,17 +117,8 @@ namespace Script.Map.BlackAndWhite
             UpdatePanels();
         }
 
-        private Renderer left, right, front, back;
-
         internal void Bind(Renderer surface)
         {
-            switch (surface.name)
-            {
-                case "Left": left = surface; break;
-                case "Right": right = surface; break;
-                case "Back": back = surface; break;
-                case "Front": front = surface; break;
-            }
             surfaces.Add(surface);
             surface.SetPropertyBlock(properties);
         }
@@ -173,24 +164,18 @@ namespace Script.Map.BlackAndWhite
             hidden.Add(renderer);
         }
 
-        private void HideForeground(Camera camera)
+        private void HidePanels(Camera camera)
         {
             hiddenFor = camera;
             foreach (var panel in panels)
                 if (panel.sharedMaterial != null && panel.sharedMaterial.shader == panelShader) Hide(panel);
-            var eye = camera.transform.position;
-            const float inset = 0.35f;
-            if (eye.x < bounds.x + inset) Hide(left);
-            if (eye.x > bounds.x + 2 * Columns - inset) Hide(right);
-            if (eye.z < bounds.y + inset) Hide(front);
-            if (eye.z > bounds.y + 2 * Rows - inset) Hide(back);
         }
 
         private void Draw(ScriptableRenderContext context, Camera camera)
         {
             if (buffer == null || camera.cameraType != CameraType.Game || camera != Camera.main) return;
             UpdatePanels();
-            if (!camera.orthographic) HideForeground(camera);
+            if (!camera.orthographic) HidePanels(camera);
             if (dirty)
             {
                 floor.SetPixels32(colors);

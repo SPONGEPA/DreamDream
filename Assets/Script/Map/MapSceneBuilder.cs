@@ -447,7 +447,8 @@ namespace Script.Map
             if (follow == null) follow = cameraGo.AddComponent<ArenaCameraFollow>();
             follow.Configure(arena.cameraOffset, boundary, arena.fieldSize,
                 arena.cameraMode == MapArenaConfig.CameraMode.ThirdPerson
-                    ? arena.thirdPerson ?? new MapArenaConfig.OrbitSettings() : null);
+                    ? arena.thirdPerson ?? new MapArenaConfig.OrbitSettings() : null,
+                arena.dreamerSpawnPosition);
         }
     }
 }

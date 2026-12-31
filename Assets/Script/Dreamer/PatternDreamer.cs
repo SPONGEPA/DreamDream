@@ -9,8 +9,13 @@ namespace Script.Dreamer
     public sealed class PatternDreamer : MonoBehaviour
     {
         [Header("做梦人 · 中立")]
-        [Tooltip("配置 Timeline 时按轨道播放动画和弹幕，不再同时轮播下方模板。")]
+        [Tooltip("技能池为空时播放原整场 Timeline。")]
         public PlayableDirector director;
+        public BossSkillSet skillSet;
+        private BossPerformance _performance;
+        public byte SkillId => _performance?.SkillId ?? 0;
+        public float SkillTime => _performance?.SkillTime ?? 0f;
+        public CastStage Stage => _performance?.Stage ?? CastStage.Rest;
         [Header("未配置 Timeline 时轮播")]
         [Min(0f), Tooltip("对局正式开始到首个模板的等待秒数")]
         public float openingDelay = 4f;
@@ -28,13 +33,20 @@ namespace Script.Dreamer
 
         private PatternRuntime _runtime;
         private bool _timeline, _started;
-        internal float TimelineTime => _timeline && director != null ? (float)director.time : 0f;
+        internal float TimelineTime => _performance?.Clock ?? (_timeline && director != null ? (float)director.time : 0f);
 
         internal void Begin(DreamDreamGame game)
         {
             StopTimeline();
             _timeline = director != null && director.playableAsset is TimelineAsset;
-            if (_timeline)
+            if (director != null && skillSet != null)
+            {
+                var casts = skillSet.Prepare();
+                if (casts != null && sleeper != null && orbit != null)
+                    _performance = new BossPerformance(this, casts, game.IsReplica);
+                else Debug.LogError($"[Boss] {name} 技能池、片段时长或动作绑定无效，回退到原编排。", this);
+            }
+            if (_timeline || _performance != null)
             {
                 _runtime = game.Patterns;
                 _runtime.Releasing += StopTimeline;
@@ -54,6 +66,8 @@ namespace Script.Dreamer
         {
             if (_runtime != null) _runtime.Releasing -= StopTimeline;
             _runtime = null;
+            _performance?.Release();
+            _performance = null;
             if (_timeline && director != null && director.playableGraph.IsValid()) director.Stop();
         }
 
@@ -72,9 +86,15 @@ namespace Script.Dreamer
             }
         }
 
-        internal void Tick(DreamDreamGame game, float delta)
+        internal void Tick(DreamDreamGame game, float delta, float remaining = 90f)
         {
             if (!isActiveAndEnabled || game.IsReplica || delta <= 0f) return;
+            if (_performance != null)
+            {
+                if (_runtime != null && _runtime == game.Patterns && (game.Online == null || game.Online.Playing))
+                    _performance.Tick(delta, remaining);
+                return;
+            }
             if (_timeline)
             {
                 if (_runtime == null || _runtime != game.Patterns || director == null || !director.isActiveAndEnabled) return;
@@ -93,8 +113,13 @@ namespace Script.Dreamer
             if (!_clock.Playing) Queue(Mathf.Max(0.1f, interval));
         }
 
-        internal void Present(float remaining, float? patternTime = null)
+        internal void Present(float remaining, float? patternTime = null, byte skillId = 0, float skillTime = 0f)
         {
+            if (_performance != null)
+            {
+                if (patternTime.HasValue) _performance.Sample(patternTime.Value, skillId, skillTime);
+                return;
+            }
             if (_timeline)
             {
                 if (patternTime.HasValue && _runtime != null && director != null && director.isActiveAndEnabled)

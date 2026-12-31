@@ -1,7 +1,13 @@
-﻿using UnityEngine;
+﻿using Script.Charactor.Pattern;
+using UnityEngine;
 
 namespace Script.Charactor.Bullet
 {
+    public interface IBulletMotionState
+    {
+        void Reset();
+    }
+
     /// <summary>
     /// 数据驱动的通用子弹。取代旧的「每种子弹一个 IBullet 子类」的做法：
     /// 一颗子弹的数值（伤害/速度/碰撞次数）、表现（模型/拖尾/爆炸）、运动行为
@@ -21,6 +27,9 @@ namespace Script.Charactor.Bullet
 
         private IBulletMoveStrategy _moveStrategy;
         private bool _configApplied;
+        public IBulletMotionState MotionState { get; set; }
+        private EmitLayer _patternLayer;
+        private int _lastGroundCell = -1;
 
         /// <summary>追踪类策略使用的目标缓存（per-子弹状态）。</summary>
         public GameObject TrackTarget { get; set; }
@@ -111,9 +120,28 @@ namespace Script.Charactor.Bullet
             }
         }
 
-        private void Update()
+        protected override void OnDisable()
         {
-            _moveStrategy?.Move(this);
+            MotionState?.Reset();
+            _patternLayer = null;
+            _lastGroundCell = -1;
+            base.OnDisable();
+        }
+
+        private void Update() => Move();
+
+        internal bool PatternDriven => _moveStrategy is IPatternShotStrategy;
+
+        internal void BindPattern(EmitLayer layer) => _patternLayer = layer;
+
+        internal void AdvancePattern(float delta) => _moveStrategy?.Move(this, delta);
+
+        public void ReportGroundSegment(Vector3 from, Vector3 to)
+        {
+            if (_config == null || !_config.isPhysical || _patternLayer?.interactWithGround == false || !isActiveAndEnabled) return;
+            var game = DreamDreamGame.Active;
+            if (game != null && game.Initialized && !game.IsReplica && game.Rules is IPhysicalProjectileField field)
+                field.GroundSegment(from, to, ref _lastGroundCell);
         }
 
         public BulletConfig GetConfig()
@@ -133,7 +161,7 @@ namespace Script.Charactor.Bullet
 
         public override void Move()
         {
-            _moveStrategy?.Move(this);
+            if (!PatternDriven) _moveStrategy?.Move(this, Time.deltaTime);
         }
 
         protected override void Die()

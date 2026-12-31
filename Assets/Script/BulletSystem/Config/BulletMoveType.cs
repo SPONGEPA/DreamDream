@@ -13,5 +13,6 @@
 
         /// <summary>追踪最近的异阵营目标。等价于旧的 TrackingBullet。</summary>
         Tracking = 1,
+        ParabolicRoll = 2,
     }
 }

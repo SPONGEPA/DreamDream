@@ -124,6 +124,7 @@ namespace DreamNet
             int index = id - 1;
             if (number <= inputSequence[index]) return;
             inputSequence[index] = number;
+            input.CaptureMapAim();
             if (clock - inputAt[index] < 0.35) input.MergePresses(inputs[index]);
             inputs[index] = input;
             inputAt[index] = clock;
@@ -134,7 +135,7 @@ namespace DreamNet
             if (!IsHost || Game.State != Phase.Playing || Game.Get(id) == null || clock - inputAt[id - 1] >= 0.35)
                 return default(BattleInput);
             BattleInput value = inputs[id - 1];
-            inputs[id - 1].FireTap = inputs[id - 1].SkillTap = inputs[id - 1].MapTap = false;
+            inputs[id - 1].ClearPresses();
             return value;
         }
 

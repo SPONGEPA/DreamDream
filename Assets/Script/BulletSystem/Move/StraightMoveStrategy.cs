@@ -13,7 +13,7 @@ namespace Script.Charactor.Bullet
             // 初速度由发射方（武器/工厂）设置，这里无需处理。
         }
 
-        public void Move(DataBullet bullet)
+        public void Move(DataBullet bullet, float delta)
         {
             // 直线飞行，无需每帧干预。
         }

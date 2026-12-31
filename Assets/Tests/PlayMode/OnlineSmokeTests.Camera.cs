@@ -125,10 +125,84 @@ namespace Tests.PlayMode
                 yield return UseTileEdges();
             }
             var camera = Camera.main;
-            Assert.IsTrue(camera.orthographic);
             Assert.AreEqual(1, Object.FindObjectsOfType<ArenaCameraFollow>().Length);
-            Assert.AreSame(DreamDreamGame.Active.LocalCharacter.transform, camera.GetComponent<ArenaCameraFollow>().Target);
-            Assert.Less(camera.transform.position.y, map == "Domino" ? 26f : 22f);
+            var follow = camera.GetComponent<ArenaCameraFollow>();
+            Assert.AreSame(DreamDreamGame.Active.LocalCharacter.transform, follow.Target);
+            if (map == "Domino")
+            {
+                var room = GameObject.Find("DominoBedroom");
+                Assert.IsNotNull(room);
+                Assert.IsEmpty(room.GetComponentsInChildren<Collider>());
+                Assert.IsNotNull(room.transform.Find("Bed"));
+                Assert.IsNotNull(room.transform.Find("WritingDesk"));
+                Assert.IsTrue(follow.ThirdPerson);
+                Assert.IsFalse(camera.orthographic);
+                Assert.Less(Quaternion.Angle(room.transform.rotation, Quaternion.Euler(0, 180, 0)), .1f);
+                var config = MapConfigDatabase.Get(map).arena;
+                var dealer = GameObject.Find("DreamerHead").transform;
+                var viewport = camera.WorldToViewportPoint(dealer.position);
+                Assert.Greater(viewport.z, camera.nearClipPlane);
+                Assert.That(viewport.x, Is.InRange(.45f, .55f));
+                Assert.That(viewport.y, Is.InRange(.05f, .98f));
+                Assert.IsTrue(GameObject.Find("wall_South").GetComponent<BoxCollider>().enabled);
+                Assert.That(camera.transform.eulerAngles.x, Is.EqualTo(config.thirdPerson.pitch).Within(.1f));
+                var renderers = room.GetComponentsInChildren<MeshRenderer>();
+                Assert.AreEqual(19, renderers.Length);
+                foreach (var renderer in renderers)
+                {
+                    Assert.IsTrue(renderer.enabled, renderer.name);
+                    Assert.IsNotNull(renderer.GetComponent<MeshFilter>().sharedMesh, renderer.name);
+                    Assert.IsNotNull(renderer.sharedMaterial.mainTexture, renderer.name);
+                    Assert.IsTrue(renderer.sharedMaterial.shader.isSupported, renderer.name);
+                }
+                var rotate = (Action<Vector2>)typeof(ArenaCameraFollow).GetMethod("RotateOrbit",
+                    BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate(typeof(Action<Vector2>), follow);
+                var orbitStep = CameraStep(camera);
+                var heading = camera.transform.rotation;
+                rotate(new Vector2(90f / config.thirdPerson.sensitivity, 0f));
+                for (int i = 0; i < 60; i++) orbitStep(follow.Target.position, 1f / 60f);
+                Assert.That(Quaternion.Angle(heading, camera.transform.rotation), Is.EqualTo(90f).Within(.1f));
+                Assert.IsTrue(Script.Map.Domino.DominoSkillController.TryGroundAim(camera, out var hit));
+                Assert.That(hit.y, Is.EqualTo(groundY).Within(.01f));
+                var terminal = Script.Map.Domino.DominoRuleHandler.Current.StandingPieces[0];
+                Assert.IsTrue(terminal.IsFinal);
+                var terminalCollider = terminal.GetComponent<BoxCollider>();
+                var terminalRenderer = terminal.GetComponentInChildren<MeshRenderer>();
+                bool wasEnabled = terminalCollider.enabled;
+                terminalCollider.enabled = false;
+                try
+                {
+                    var settings = config.thirdPerson;
+                    rotate(new Vector2(Mathf.DeltaAngle(camera.transform.eulerAngles.y, 180f) / settings.sensitivity, 0));
+                    var nearPiece = terminal.transform.position + Vector3.back * 4f;
+                    var pivot = nearPiece + Vector3.up * settings.targetHeight;
+                    orbitStep(nearPiece, 1f / 60f);
+                    var blockedArm = Vector3.Distance(camera.transform.position, pivot);
+                    Assert.That(blockedArm, Is.InRange(2.5f, 3.4f));
+                    Assert.Less(camera.transform.position.z, terminalRenderer.bounds.min.z);
+                    Assert.Less(Quaternion.Angle(camera.transform.rotation, Quaternion.Euler(settings.pitch, 180f, 0)), .1f);
+                    Assert.Less(Vector3.Angle(camera.transform.forward, pivot - camera.transform.position), .1f);
+                    Assert.IsTrue(terminalRenderer.enabled);
+                    var clear = nearPiece + Vector3.right * 4f;
+                    var clearPivot = clear + Vector3.up * settings.targetHeight;
+                    orbitStep(clear, 1f / 60f);
+                    float recovering = Vector3.Distance(camera.transform.position, clearPivot);
+                    Assert.Greater(recovering, blockedArm);
+                    Assert.Less(recovering, settings.distance);
+                    for (int i = 0; i < 60; i++) orbitStep(clear, 1f / 60f);
+                    Assert.That(Vector3.Distance(camera.transform.position, clearPivot), Is.EqualTo(settings.distance).Within(.02f));
+                }
+                finally
+                {
+                    terminalCollider.enabled = wasEnabled;
+                }
+                rotate(new Vector2(0, 1000f));
+                orbitStep(follow.Target.position, 1f / 60f);
+                Assert.IsFalse(Script.Map.Domino.DominoSkillController.TryGroundAim(camera, out _));
+                yield break;
+            }
+            Assert.IsTrue(camera.orthographic);
+            Assert.Less(camera.transform.position.y, 22f);
             CheckCameraCorners(camera, field, groundY);
             var step = CameraStep(camera);
             float oldAspect = camera.aspect;
@@ -150,7 +224,7 @@ namespace Tests.PlayMode
                 }
             }
             camera.aspect = oldAspect;
-            if (map != "Domino" && map != "Climbing") yield break;
+            if (map != "Climbing") yield break;
             var wall = GameObject.Find("wall_South");
             Assert.IsTrue(wall.GetComponent<BoxCollider>().enabled);
             Assert.IsFalse(wall.GetComponent<MeshRenderer>().forceRenderingOff);
@@ -217,6 +291,21 @@ namespace Tests.PlayMode
                 BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate(typeof(Action<Vector2>), follow);
             var center = new Vector3(0, 0, 2);
             var oldAspect = camera.aspect;
+            float CheckArm(Vector3 actor)
+            {
+                var anchor = actor + Vector3.up * config.targetHeight;
+                var toAnchor = anchor - camera.transform.position;
+                float length = Vector3.Dot(toAnchor, camera.transform.forward);
+                Assert.That(length, Is.InRange(-.0001f, config.distance + .0001f));
+                Assert.Less((toAnchor - camera.transform.forward * length).magnitude, .0001f);
+                if (length >= camera.nearClipPlane)
+                {
+                    var screen = camera.WorldToViewportPoint(anchor);
+                    Assert.AreEqual(.5f, screen.x, .001f);
+                    Assert.AreEqual(.5f, screen.y, .001f);
+                }
+                return length;
+            }
             try
             {
                 foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f })
@@ -239,17 +328,17 @@ namespace Tests.PlayMode
                         {
                             var actor = new Vector3(x, 0, z);
                             var rotation = camera.transform.rotation;
-                            float eyeHeight = camera.transform.position.y;
                             step(actor, 1f / 60f);
+                            float arm = CheckArm(actor);
                             Assert.Less(Quaternion.Angle(rotation, camera.transform.rotation), .1f);
-                            Assert.AreEqual(eyeHeight, camera.transform.position.y, .001f);
                             Assert.AreEqual(config.fieldOfView, camera.fieldOfView, .01f);
-                            foreach (float h in new[] { 0f, 1.1f, 2f })
+                            var eye = camera.transform.position;
+                            Assert.That(eye.x, Is.InRange(-12f + config.collisionRadius - .001f, 12f - config.collisionRadius + .001f));
+                            Assert.That(eye.z, Is.InRange(-6f + config.collisionRadius - .001f, 10f - config.collisionRadius + .001f));
+                            if (ahead.x > .99f && x < 0f)
                             {
-                                var point = camera.WorldToViewportPoint(actor + Vector3.up * h);
-                                Assert.Greater(point.z, camera.nearClipPlane);
-                                Assert.That(point.x, Is.InRange(0f, 1f));
-                                Assert.That(point.y, Is.InRange(0f, 1f));
+                                Assert.Less(arm, camera.nearClipPlane);
+                                Assert.Less(eye.y, config.targetHeight + camera.nearClipPlane);
                             }
                         }
                     }
@@ -257,15 +346,39 @@ namespace Tests.PlayMode
                 step(center, 1f / 60f);
                 rotate(Vector2.up * 4000f);
                 step(center, 1f / 60f);
-                Assert.AreEqual(18f, camera.transform.eulerAngles.x, .1f);
+                var custom = new MapArenaConfig.OrbitSettings { minPitch = 42f, maxPitch = -25f };
+                Assert.AreEqual(-25f, custom.ClampPitch(-60f));
+                Assert.AreEqual(42f, custom.ClampPitch(80f));
+                Assert.AreEqual(0f, custom.ClampPitch(0f));
+                Assert.AreEqual(-5f, config.minPitch);
+                Assert.AreEqual(60f, config.maxPitch);
+                Assert.AreEqual(30f, config.pitch);
+                Assert.AreEqual(config.minPitch, Mathf.DeltaAngle(0f, camera.transform.eulerAngles.x), .1f);
+                CheckArm(center);
+                foreach (float x in new[] { 0f, 1f })
+                    foreach (float y in new[] { 0f, 1f })
+                        Assert.Greater(camera.ViewportToWorldPoint(new Vector3(x, y, camera.nearClipPlane)).y, 0f);
+                float minPitch = config.minPitch;
+                try
+                {
+                    config.minPitch = -35f;
+                    rotate(Vector2.up * 4000f);
+                    step(center, 1f / 60f);
+                    Assert.AreEqual(-35f, Mathf.DeltaAngle(0f, camera.transform.eulerAngles.x), .1f);
+                    Assert.Less(CheckArm(center), config.distance);
+                    Assert.GreaterOrEqual(camera.transform.position.y, config.collisionRadius - .001f);
+                }
+                finally { config.minPitch = minPitch; }
+                rotate(Vector2.zero);
+                step(center, 1f / 60f);
                 var horizon = camera.ViewportToScreenPoint(new Vector3(.5f, .99f, 0f));
                 Assert.IsTrue(ArenaCameraFollow.TryAim(camera, horizon, center, out var farAim));
                 Assert.That(Vector3.Distance(farAim, center), Is.InRange(1f, 60f));
                 rotate(Vector2.down * 4000f);
                 step(center, 1f / 60f);
-                Assert.AreEqual(60f, camera.transform.eulerAngles.x, .1f);
-                rotate(Vector2.up * ((60f - config.pitch) / config.sensitivity));
-                step(center, 1f / 60f);
+                Assert.AreEqual(config.maxPitch, Mathf.DeltaAngle(0f, camera.transform.eulerAngles.x), .1f);
+                rotate(Vector2.up * ((config.maxPitch - config.pitch) / config.sensitivity));
+                for (int i = 0; i < 100; i++) step(center, 1f / 60f);
                 var before = camera.transform.position;
                 var beforeRotation = camera.transform.rotation;
                 var pivot = center + Vector3.up * config.targetHeight;
@@ -276,31 +389,57 @@ namespace Tests.PlayMode
                     blocker.transform.position = Vector3.Lerp(pivot, before, .65f);
                     Physics.SyncTransforms();
                     step(center, 1f / 60f);
-                    float Reach(Vector3 eye) => Vector3.ProjectOnPlane(eye - pivot, Vector3.up).magnitude;
-                    Assert.AreEqual(config.targetHeight + config.distance * Mathf.Sin(config.pitch * Mathf.Deg2Rad), before.y, .001f);
-                    Assert.AreEqual(before.y, camera.transform.position.y, .001f);
-                    Assert.Less(Reach(camera.transform.position), Reach(blocker.transform.position));
-                    blocker.transform.position = pivot + Vector3.ProjectOnPlane(before - pivot, Vector3.up).normalized;
+                    float shortened = CheckArm(center);
+                    Assert.Greater(shortened, camera.nearClipPlane);
+                    Assert.Less(shortened, Vector3.Distance(blocker.transform.position, pivot));
+                    Assert.Less(camera.transform.position.y, before.y);
+                    Assert.Less(Quaternion.Angle(beforeRotation, camera.transform.rotation), .1f);
+                    blocker.transform.rotation = beforeRotation;
+                    blocker.transform.position = pivot - camera.transform.forward * (.5f + config.collisionRadius + .08f);
                     Physics.SyncTransforms();
                     step(center, 1f / 60f);
-                    float shortened = Reach(camera.transform.position);
-                    Assert.Less(shortened, .6f);
-                    Assert.AreEqual(before.y, camera.transform.position.y, .001f);
+                    float close = CheckArm(center);
+                    Assert.Less(close, camera.nearClipPlane);
                     Assert.Less(Quaternion.Angle(beforeRotation, camera.transform.rotation), .1f);
                     Assert.AreEqual(config.fieldOfView, camera.fieldOfView, .01f);
                     obstacle.enabled = false;
                     step(center, 1f / 60f);
-                    Assert.Greater(Reach(camera.transform.position), shortened);
+                    float previous = CheckArm(center);
+                    Assert.Greater(previous, close);
                     Assert.Greater(Vector3.Distance(camera.transform.position, before), .1f);
                     for (int i = 0; i < 100; i++)
                     {
-                        Assert.AreEqual(before.y, camera.transform.position.y, .001f);
-                        Assert.Less(Quaternion.Angle(beforeRotation, camera.transform.rotation), .1f);
                         step(center, 1f / 60f);
+                        float current = CheckArm(center);
+                        Assert.GreaterOrEqual(current, previous - .0001f);
+                        Assert.Less(Quaternion.Angle(beforeRotation, camera.transform.rotation), .1f);
+                        previous = current;
                     }
                     Assert.Less(Vector3.Distance(before, camera.transform.position), .001f);
                 }
                 finally { Object.Destroy(blocker); }
+                var board = Object.FindObjectOfType<MapBoundary>().transform.Find("PorcelainBoard");
+                Assert.IsNotNull(board);
+                var reflection = board.GetComponent("PorcelainReflection");
+                Assert.IsNotNull(reflection);
+                var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var hide = reflection.GetType().GetMethod("HidePanels", flags);
+                var restore = reflection.GetType().GetMethod("Restore", flags);
+                try
+                {
+                    camera.transform.position = new Vector3(-11.7f, before.y, 9.7f);
+                    hide.Invoke(reflection, new object[] { camera });
+                    foreach (var side in new[] { "Left", "Right", "Front", "Back" })
+                    {
+                        var wall = board.Find(side).GetComponent<Renderer>();
+                        Assert.IsTrue(wall.enabled && !wall.forceRenderingOff, side);
+                    }
+                }
+                finally
+                {
+                    restore.Invoke(reflection, new object[] { default(UnityEngine.Rendering.ScriptableRenderContext), camera });
+                    camera.transform.position = before;
+                }
                 var cursor = camera.pixelRect.center;
                 var stillAim = OnGround(ArenaCameraFollow.AimRay(camera, cursor));
                 DreamDreamGame.Active.LocalCharacter.SetHP(-1);

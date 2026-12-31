@@ -10,6 +10,7 @@ namespace Script.Map.BlackAndWhite
         private readonly byte[] _claims = new byte[SceneRules.TileCount];
         private readonly byte[] _standing = new byte[SceneRules.TileCount];
         private readonly byte[] _previous = new byte[SceneRules.TileCount];
+        private readonly bool[] _groundContacts = new bool[SceneRules.TileCount];
         private readonly Action<int, byte> _paint;
 
         public int White { get; private set; }
@@ -50,12 +51,52 @@ namespace Script.Map.BlackAndWhite
             return true;
         }
 
+        // Coordinates are in cells from the board's lower corner. Only the projectile owns lastCell;
+        // marks from all projectiles are merged until the next Advance, including marks after a tick.
+        public void GroundSegment(double x0, double z0, double x1, double z1, ref int lastCell)
+        {
+            if (Remaining <= 0) return;
+            double dx = x1 - x0, dz = z1 - z0;
+            int sx = Math.Sign(dx), sz = Math.Sign(dz);
+            int x = StartCell(x0, sx, Columns), z = StartCell(z0, sz, Rows);
+            while (true)
+            {
+                int cell = x >= 0 && x < Columns && z >= 0 && z < Rows ? z * Columns + x : -1;
+                if (cell >= 0 && cell != lastCell) _groundContacts[cell] = true;
+                lastCell = cell;
+
+                // Recompute from the original segment (no accumulated error). Equal times cross
+                // both boundaries together, never visiting either corner-only neighbour.
+                double tx = sx == 0 ? double.PositiveInfinity : ((sx > 0 ? x + 1 : x) - x0) / dx;
+                double tz = sz == 0 ? double.PositiveInfinity : ((sz > 0 ? z + 1 : z) - z0) / dz;
+                double next = Math.Min(tx, tz);
+                // Tiles include their lower edge. At a mixed-direction corner exactly at the
+                // endpoint, defer entry to the next segment rather than paint a side neighbour.
+                if (next > 1) return;
+                bool crossX = tx == next, crossZ = tz == next;
+                if (next == 1 && ((crossX && sx < 0) || (crossZ && sz < 0))) return;
+                if (crossX) x += sx;
+                if (crossZ) z += sz;
+                if (x < -1 || x > Columns || z < -1 || z > Rows) return;
+            }
+        }
+
+        private static int StartCell(double value, int direction, int limit)
+        {
+            // Start on the outgoing side of a shared vertex; collapse off-board runs to one cell.
+            double index = direction < 0 ? Math.Ceiling(value) - 1 : Math.Floor(value);
+            return (int)Math.Max(-1, Math.Min(limit, index));
+        }
+
         public void Advance(float seconds)
         {
             if (Remaining <= 0) return;
             for (int i = 0; i < _claims.Length; i++)
             {
                 byte side = _previous[i] != 0 ? _previous[i] : _claims[i];
+                // A contested exit or skill (mask 3) also vetoes a roll, even though it paints nothing.
+                if (side == 0 && _groundContacts[i]) side = (byte)(3 - _owners[i]);
+                _groundContacts[i] = false;
                 _previous[i] = _standing[i];
                 _standing[i] = _claims[i] = 0;
                 if (!Pressed(i) && (side == 1 || side == 2)) SetOwner(i, side);

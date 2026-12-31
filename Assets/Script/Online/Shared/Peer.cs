@@ -9,7 +9,7 @@ namespace DreamNet
 
     internal sealed class Peer : IDisposable
     {
-        public const ushort Version = 0xD101, SceneVersion = 0xD207;
+        public const ushort Version = 0xD101, SceneVersion = 0xD208;
         private const int Limit = 60 * 1024;
         private readonly Socket socket;
         private readonly byte[] incoming = new byte[Limit + 2];

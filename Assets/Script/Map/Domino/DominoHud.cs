@@ -22,6 +22,7 @@ namespace Script.Map.Domino
         private Text _skillText;
         private DominoSkillController _skill;
         private float _heartbeat;
+        private Image _groundAim;
 
         private static readonly Color Normal = new Color(1f, 0.97f, 0.9f);
         private static readonly Color Danger = new Color(1f, 0.35f, 0.3f);
@@ -40,6 +41,14 @@ namespace Script.Map.Domino
                 Debug.LogWarning("[DominoHud] 场景里没有 Canvas，跳过 HUD 生成。");
                 return;
             }
+
+            var marker = new GameObject("GoldenAim", typeof(RectTransform), typeof(Image), typeof(Outline));
+            _groundAim = marker.GetComponent<Image>();
+            _groundAim.raycastTarget = false;
+            _groundAim.rectTransform.SetParent(canvas.transform, false);
+            _groundAim.rectTransform.sizeDelta = new Vector2(6f, 6f);
+            _groundAim.rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+            _groundAim.enabled = false;
 
             if (canvas.TryGetComponent<Script.IManager.BattlePanel>(out var panel))
             {
@@ -94,6 +103,16 @@ namespace Script.Map.Domino
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
             return text;
+        }
+
+        private void OnDisable()
+        {
+            if (_groundAim != null) _groundAim.enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (_groundAim != null) Destroy(_groundAim.gameObject);
         }
 
         private void LateUpdate()
@@ -166,10 +185,19 @@ namespace Script.Map.Domino
 
         private void UpdateSkill()
         {
-            if (_skillText == null) return;
-
             var game = DreamDreamGame.Active;
             var online = game?.Online;
+            if (_groundAim != null)
+            {
+                var camera = Camera.main;
+                var player = game?.LocalCharacter;
+                _groundAim.enabled = camera != null && !camera.orthographic && player != null && !player.IsDead &&
+                    player.GetRace() == 1 && (online == null || online.Playing);
+                if (_groundAim.enabled)
+                    _groundAim.color = DominoSkillController.TryGroundAim(camera, out _)
+                        ? new Color32(255, 214, 84, 255) : new Color32(230, 235, 245, 115);
+            }
+            if (_skillText == null) return;
             if (_skill == null && online == null) _skill = FindSkillController();
             if (_panel != null)
             {

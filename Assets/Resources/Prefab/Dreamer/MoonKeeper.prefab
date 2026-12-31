@@ -135,6 +135,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   director: {fileID: 5744953296117259187}
+  skillSet: {fileID: 11400000, guid: 6bbfd77ffd96486e98ef1fe9464079af, type: 2}
   openingDelay: 4
   interval: 4
   patterns:

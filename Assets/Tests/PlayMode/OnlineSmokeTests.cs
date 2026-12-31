@@ -1084,6 +1084,7 @@ namespace Tests.PlayMode
             var game = DreamDreamGame.Active;
             var tiles = game.Rules as BlackAndWhiteRuleHandler;
             Assert.IsNotNull(tiles);
+            Object.FindObjectOfType<PatternDreamer>().director.enabled = false;
             Assert.AreEqual(96, GameObject.Find("lattices").transform.childCount);
             var demon = game.Player(1);
             var angel = game.Player(2);
@@ -1355,6 +1356,8 @@ namespace Tests.PlayMode
                 var library = Resources.Load<PatternEffects>(PatternEffects.ResourcePath);
                 var layer = Resources.Load<BulletPatternData>("BulletPatterns/Moonfall").layers[0];
                 frame.PatternTime = 4.05f;
+                frame.SkillId = 3;
+                frame.SkillTime = .35f;
                 frame.Areas.Add(new BattleFrame.Area
                 {
                     Id = 12, X = 6, Z = 1, Radius = 1.8f, Duration = 1.6f, Remaining = 0.7f,
@@ -1460,7 +1463,10 @@ namespace Tests.PlayMode
                     Assert.IsTrue(star.keepModelScale);
                     Assert.Less((star.transform.lossyScale - Vector3.one).sqrMagnitude, 0.0001f);
                     var boss = Object.FindObjectsOfType<PatternDreamer>().Single();
-                    Assert.AreEqual(frame.PatternTime, boss.director.time, 0.001d);
+                    Assert.AreEqual(frame.SkillId, boss.SkillId);
+                    Assert.AreEqual(frame.SkillTime, boss.SkillTime, .001f);
+                    Assert.AreEqual(CastStage.Windup, boss.Stage);
+                    Assert.IsFalse(boss.director.playableGraph.IsValid(), "客机采样动作，不启动发射轨");
                     Assert.Greater(warning.State.WarningEffect, 0);
                     Assert.Greater(warning.State.ImpactEffect, 0);
                     var layer = boss.patterns[0].layers[0];

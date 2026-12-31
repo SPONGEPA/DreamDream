@@ -143,14 +143,27 @@ namespace Tests.PlayMode
             handler.placeInterval = 0.35f;
             handler.Dreamer.placeInterval = 0.35f;
 
+            var grip = handler.Dreamer.transform.Find("GripTarget");
+            Assert.IsNotNull(grip);
+            var home = grip.position;
+            bool reached = false;
             int frames = 0;
             while (battle.Winner < 0 && frames < 20000)
             {
+                int before = handler.Dreamer.PlacedCount;
                 controller.StateUpdate();
+                if (!reached && handler.Dreamer.PlacedCount > before)
+                {
+                    var piece = handler.StandingPieces[handler.StandingPieces.Count - 1];
+                    Assert.Less(Vector3.Distance(grip.position, piece.transform.position + Vector3.up * piece.Height), .01f);
+                    Assert.Greater(Vector3.Distance(grip.position, home), 1f);
+                    reached = true;
+                }
                 frames++;
                 yield return null;
             }
 
+            Assert.IsTrue(reached, "手指应在出牌帧到达牌顶");
             Assert.Greater(handler.Dreamer.PlacedCount, 0, "做梦人应当放下过骨牌");
             Assert.AreEqual(1, battle.Winner,
                 $"链条连通后应当判定梦天使胜利（放牌 {handler.Dreamer.PlacedCount} 张，" +

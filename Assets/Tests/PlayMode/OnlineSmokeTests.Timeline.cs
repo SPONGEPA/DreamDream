@@ -189,6 +189,7 @@ namespace Tests.PlayMode
         public IEnumerator TimelinePlaybackAndSeeking()
         {
             yield return StartTileDuel();
+            UseFixedTimeline();
             var game = DreamDreamGame.Active;
             var boss = Object.FindObjectOfType<PatternDreamer>();
             var director = boss.director;
@@ -198,9 +199,13 @@ namespace Tests.PlayMode
             Assert.AreSame(boss.GetComponent<Animator>(), director.GetGenericBinding(timeline.GetOutputTracks().OfType<AnimationTrack>().Single()));
             var clips = track.GetClips().OrderBy(c => c.start).Select(c => ((BulletPatternClip)c.asset).pattern).ToArray();
             Assert.IsTrue(clips.All(pattern => pattern != null));
-            CollectionAssert.AreEquivalent(boss.patterns, clips, "回退列表和时间轴引用相同模板，播放顺序可以不同");
-            Assert.AreSame(Resources.Load<BulletPatternData>("BulletPatterns/Moonfall"), clips[0]);
-            Assert.AreEqual(5, clips[0].waveCount);
+            var roll = Resources.Load<BulletPatternData>("BulletPatterns/PlasterRoll");
+            Assert.IsNotNull(roll);
+            Assert.AreEqual(3, clips.Count(pattern => pattern == roll));
+            var original = clips.Where(pattern => pattern != roll).ToArray();
+            CollectionAssert.AreEquivalent(boss.patterns, original, "保留全部原有弹幕模板");
+            Assert.AreSame(Resources.Load<BulletPatternData>("BulletPatterns/Moonfall"), original[0]);
+            Assert.AreEqual(5, original[0].waveCount);
             yield return Until(() => director.state == PlayState.Playing && director.time > 0, "做梦人随对局开始");
             director.time = 6.1d;
             director.Evaluate();
@@ -250,7 +255,8 @@ namespace Tests.PlayMode
             Assert.AreEqual(6, ActiveWarnings().Length, "起点取样不提前触发第四秒的预警");
             director.playableGraph.Evaluate(4.1f);
             Assert.AreEqual(4.1d, director.time, 0.0001d);
-            Assert.AreEqual(8, ActiveWarnings().Length, "停止后重播从第一波重新开始");
+            Assert.AreEqual(10, ActiveWarnings().Length, "重播跨过滚石和首波落月，各新增两处预警");
+            Assert.AreEqual(2, game.ActiveBullets.Keys.Count(b => b.GetBulletName() == "PlasterRoll"));
             game.GameOver(-1);
             Assert.IsTrue(director == null || !director.playableGraph.IsValid());
             Assert.IsEmpty(ActiveWarnings());
@@ -446,10 +452,10 @@ namespace Tests.PlayMode
                 yield return Until(() =>
                 {
                     frame.Decode(guest.SceneFrame, guest.Game);
-                    return frame.Areas.Count == 3;
+                    return frame.Areas.Count(a => a.Radius == layer.areaRadius) == 3;
                 }, "远端收到房主生成的三个随机预警", 3);
                 var hosts = ActiveWarnings();
-                foreach (var area in frame.Areas)
+                foreach (var area in frame.Areas.Where(a => a.Radius == layer.areaRadius))
                 {
                     Assert.AreEqual(hosts.Single(h => h.State.Id == area.Id).transform.position, new Vector3(area.X, area.Y, area.Z));
                     Assert.IsTrue(area.X >= bounds.xMin + area.Radius - 0.001f && area.X <= bounds.xMax - area.Radius + 0.001f);

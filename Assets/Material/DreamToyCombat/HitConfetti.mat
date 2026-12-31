@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Burst: 1
+    - _Cull: 0
     - _Symbol: 0
     m_Colors:
     - _BaseColor: {r: 1.000000, g: 0.941176, b: 0.670588, a: 1}

@@ -1,11 +1,12 @@
 using System;
 using DreamNet;
 using Script.Charactor;
+using Script.Charactor.Pattern;
 using UnityEngine;
 
 namespace Script.Map.BlackAndWhite
 {
-    public class BlackAndWhiteRuleHandler : MapRuleHandler, Script.Charactor.Pattern.IWarningField
+    public class BlackAndWhiteRuleHandler : MapRuleHandler, IWarningField, IVisualEmitter, IPhysicalProjectileField
     {
         public Rect WarningBounds => new Rect(_corner.x, _corner.y, Columns * Step, Rows * Step);
         public const int Columns = SceneRules.TileColumns, Rows = SceneRules.TileRows, CellCount = SceneRules.TileCount;
@@ -19,7 +20,29 @@ namespace Script.Map.BlackAndWhite
         private bool _ready;
         private bool _replica;
         private Script.Dreamer.PatternDreamer _dreamer;
+        private PatternRuntime _runtime;
+        private Vector3 _sleeperRest, _orbitRest, _sampledSleeper;
+        private bool _sampling;
         internal float PatternTime => _dreamer != null ? _dreamer.TimelineTime : 0f;
+        internal byte SkillId => _dreamer != null ? _dreamer.SkillId : (byte)0;
+        internal float SkillTime => _dreamer != null ? _dreamer.SkillTime : 0f;
+
+        // Timeline can emit inside Evaluate, before the sampled pose has been lifted.
+        public Vector3 VisualOrigin(Vector3 origin)
+        {
+            if (_dreamer == null || _dreamer.sleeper == null || _dreamer.transform.position != origin) return origin;
+            var position = _dreamer.sleeper.position;
+            return _sampling ? position + HoverOffset : position;
+        }
+
+        private Vector3 HoverOffset
+        {
+            get
+            {
+                float restY = _dreamer.sleeper.parent.TransformPoint(_sleeperRest).y;
+                return Vector3.up * (4.5f - restY + 0.15f * Mathf.Sin(PatternTime * (2f * Mathf.PI / 3f)));
+            }
+        }
 
         public int White => _score?.White ?? 0;
         public int Black => _score?.Black ?? 0;
@@ -34,8 +57,9 @@ namespace Script.Map.BlackAndWhite
 
         public override void OnMapBegin()
         {
-            _ready = false;
-            _replica = DreamDreamGame.Active?.IsReplica == true;
+            ReleaseDreamer();
+            var game = DreamDreamGame.Active;
+            _replica = game?.IsReplica == true;
             var root = GameObject.Find("lattices")?.transform;
             if (root == null || root.childCount != CellCount)
                 throw new InvalidOperationException($"黑白块场地需要 {CellCount} 个原始格子，实际 {root?.childCount ?? 0}");
@@ -62,10 +86,51 @@ namespace Script.Map.BlackAndWhite
             _dreamer = root.root.GetComponentInChildren<Script.Dreamer.PatternDreamer>();
             if (_dreamer != null)
             {
-                _dreamer.Begin(DreamDreamGame.Active);
-                _dreamer.Present(Remaining);
+                _dreamer.Begin(game);
+                _runtime = game.Patterns;
+                _runtime.Releasing += ReleaseDreamer;
+                if (_dreamer.sleeper != null) _sampledSleeper = _sleeperRest = _dreamer.sleeper.localPosition;
+                if (_dreamer.orbit != null) _orbitRest = _dreamer.orbit.localPosition;
+                PresentDreamer();
             }
             _ready = true;
+        }
+
+        private void ReleaseDreamer()
+        {
+            _ready = false;
+            if (_runtime != null) _runtime.Releasing -= ReleaseDreamer;
+            _runtime = null;
+            if (_dreamer == null) return;
+            if (_dreamer.sleeper != null) _dreamer.sleeper.localPosition = _sleeperRest;
+            if (_dreamer.orbit != null) _dreamer.orbit.localPosition = _orbitRest;
+            _dreamer = null;
+        }
+
+        // MoonPulse owns Sleeper position and Orbit rotation/scale. Sample without the previous
+        // lift (also when paused), then offset both siblings, never the bullet track binding.
+        private void PresentDreamer(DreamDreamGame tickGame = null, float? patternTime = null,
+            byte skillId = 0, float skillTime = 0f)
+        {
+            var sleeper = _dreamer.sleeper;
+            var orbit = _dreamer.orbit;
+            if (sleeper != null) sleeper.localPosition = _sampledSleeper;
+            _sampling = true;
+            _dreamer.Present(Remaining, patternTime, skillId, skillTime);
+            if (tickGame != null) _dreamer.Tick(tickGame, Time.deltaTime, Remaining);
+            _sampling = false;
+            if (sleeper == null) return;
+            _sampledSleeper = sleeper.localPosition;
+            Vector3 offset = HoverOffset;
+            sleeper.position += offset;
+            if (orbit != null) orbit.position = orbit.parent.TransformPoint(_orbitRest) + offset;
+        }
+
+        public void GroundSegment(Vector3 from, Vector3 to, ref int lastCell)
+        {
+            if (!_ready || _replica) return;
+            _score.GroundSegment(((double)from.x - _corner.x) / Step, ((double)from.z - _corner.y) / Step,
+                ((double)to.x - _corner.x) / Step, ((double)to.z - _corner.y) / Step, ref lastCell);
         }
 
         public int CellAt(Vector3 world)
@@ -94,11 +159,7 @@ namespace Script.Map.BlackAndWhite
             }
             _score.Advance(Time.deltaTime);
             for (int i = 0; i < CellCount; i++) _board.SetPressed(i, _score.Pressed(i));
-            if (_dreamer != null && Remaining > 0f && characters.Count > 0)
-            {
-                _dreamer.Present(Remaining);
-                _dreamer.Tick(game, Time.deltaTime);
-            }
+            if (_dreamer != null && Remaining > 0f && characters.Count > 0) PresentDreamer(game);
         }
 
         private void Paint(int index, byte side)
@@ -113,11 +174,12 @@ namespace Script.Map.BlackAndWhite
             if (index >= 0) _replicaPressed[index] = true;
         }
 
-        internal void ApplyReplica(float remaining, byte[] owners, float patternTime = 0f)
+        internal void ApplyReplica(float remaining, byte[] owners, float patternTime = 0f,
+            byte skillId = 0, float skillTime = 0f)
         {
             if (!_replica || !_ready) return;
             Remaining = remaining;
-            if (_dreamer != null) _dreamer.Present(remaining, patternTime);
+            if (_dreamer != null) PresentDreamer(patternTime: patternTime, skillId: skillId, skillTime: skillTime);
             for (int i = 0; i < CellCount; i++)
             {
                 _score.SetOwner(i, owners[i]);

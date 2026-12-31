@@ -71,6 +71,7 @@ namespace Script.Map.Domino
         // ── 内部引用 ───────────────────────────────────────────────────────
         private Transform _visual;
         private Transform _body;
+        internal Transform Body => _body;
         private Renderer _renderer;
         private Rigidbody _rigidbody;
         private BoxCollider _collider;
