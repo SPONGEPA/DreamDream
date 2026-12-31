@@ -121,6 +121,8 @@ namespace DreamNet
             {
                 Frame.Remaining = tiles.Remaining;
                 Frame.PatternTime = tiles.PatternTime;
+                Frame.SkillId = tiles.SkillId;
+                Frame.SkillTime = tiles.SkillTime;
                 for (int i = 0; i < Frame.Owners.Length; i++) Frame.Owners[i] = (byte)tiles.OwnerAt(i);
             }
             else if (game.Rules is CockroachesSeaRuleHandler swarm)
@@ -216,7 +218,7 @@ namespace DreamNet
             {
                 foreach (var actor in Frame.Actors)
                     if (actor.Hp > 0) tiles.PressReplica(Position(actor.Pose));
-                tiles.ApplyReplica(Frame.Remaining, Frame.Owners, Frame.PatternTime);
+                tiles.ApplyReplica(Frame.Remaining, Frame.Owners, Frame.PatternTime, Frame.SkillId, Frame.SkillTime);
             }
             else if (game.Rules is DominoRuleHandler domino) domino.ApplyReplica(Frame);
             else if (game.Rules is CockroachesSeaRuleHandler swarm)
@@ -226,7 +228,8 @@ namespace DreamNet
                 ApplyLines();
             }
             game.Patterns.ApplyReplica(Frame.Areas);
-            ApplyShots();
+            ApplyShots(!snap && !Frame.ShotsClipped && game.Rules is Script.Charactor.Pattern.IWarningField field
+                ? field.WarningBounds : (Rect?)null);
         }
 
         private static void SyncDirector(PlayableDirector director, float time)
@@ -336,7 +339,7 @@ namespace DreamNet
             return shot;
         }
 
-        private void ApplyShots()
+        private void ApplyShots(Rect? shatterBounds)
         {
             _seen.Clear();
             foreach (var value in Frame.Bullets) _seen.Add(value.Id);
@@ -344,6 +347,9 @@ namespace DreamNet
             foreach (int id in _expired)
             {
                 Shot shot = _shots[id];
+                // 快照没有销毁原因。只对正常帧中贴地、靠近边界的石膏球播放碎裂。
+                if (shatterBounds.HasValue && shot.View.TryGetComponent(out PlasterRollView roll) &&
+                    roll.NearEdge(shatterBounds.Value)) roll.Shatter();
                 shot.View.ReturnVisual(Frame.ShotsClipped);
                 _pool[shot.Model].Push(shot);
                 _shots.Remove(id);

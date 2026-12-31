@@ -66,6 +66,20 @@ namespace Script.Map.Domino
             return pad != null && pad.buttonWest.wasPressedThisFrame;
         }
 
+        public static bool TryGroundAim(Camera camera, out Vector3 point)
+        {
+            point = default;
+            if (camera == null) return false;
+            var ray = ArenaCameraFollow.AimRay(camera, camera.pixelRect.center);
+            if (ray.direction.y >= -.001f) return false;
+            float distance = (DominoRuntime.TableY - ray.origin.y) / ray.direction.y;
+            if (distance <= 0f || distance > camera.farClipPlane) return false;
+            point = ray.GetPoint(distance);
+            point.y = DominoRuntime.TableY;
+            float edge = (DominoRuleHandler.Current?.Config?.arena?.fieldSize ?? 46f) * .5f - .5f;
+            return Mathf.Abs(point.x) <= edge && Mathf.Abs(point.z) <= edge;
+        }
+
         internal bool UseOnlineSkill(bool hasAim, Vector3 point)
         {
             if (_character == null || _character.IsDead || _handler.Replica) return false;
@@ -85,7 +99,17 @@ namespace Script.Map.Domino
                 return;
             }
 
-            Vector3 point = ResolveAimPoint();
+            var camera = Camera.main;
+            Vector3 point;
+            if (camera != null && !camera.orthographic)
+            {
+                if (!TryGroundAim(camera, out point))
+                {
+                    Feedback("请瞄准地毯内的空位");
+                    return;
+                }
+            }
+            else point = ResolveAimPoint();
             Vector3 forward = ResolveGoldenForward(point);
             bool placed = _handler.TryUseGolden(point, forward);
             Feedback(placed

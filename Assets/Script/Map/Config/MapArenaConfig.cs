@@ -99,16 +99,28 @@ namespace Script.Map
         public sealed class OrbitSettings
         {
             [Range(4f, 18f)] public float distance = 8f;
-            [Range(18f, 60f)] public float pitch = 30f;
+            [Range(-89f, 89f)] public float pitch = 30f;
+            [Tooltip("抬头极限。0 为平视，负值向上看。")]
+            [Range(-89f, 89f)] public float minPitch = 18f;
+            [Tooltip("低头极限。正值向下看。")]
+            [Range(-89f, 89f)] public float maxPitch = 60f;
+
+            public float ClampPitch(float angle)
+            {
+                float a = float.IsNaN(minPitch) ? 18f : Mathf.Clamp(minPitch, -89f, 89f);
+                float b = float.IsNaN(maxPitch) ? 60f : Mathf.Clamp(maxPitch, -89f, 89f);
+                return Mathf.Clamp(float.IsNaN(angle) ? 30f : angle, Mathf.Min(a, b), Mathf.Max(a, b));
+            }
+
             [Range(-180f, 180f)] public float yaw;
+            [InspectorName("开场朝向做梦人")] public bool faceDreamerOnStart;
+            [InspectorName("镜头限制在场地内")] public bool confineToArena;
             [Range(45f, 85f)] public float fieldOfView = 60f;
             [Range(0.5f, 2f)] public float targetHeight = 1.2f;
-            [Range(0f, 3f)] public float lookAhead = 1.5f;
             [Range(0.01f, 0.5f)] public float smoothTime = 0.12f;
             [Range(0.03f, 0.6f)] public float sensitivity = 0.18f;
             public bool avoidObstacles = true;
             [Range(0.05f, 0.6f)] public float collisionRadius = 0.25f;
-            [Range(1f, 6f)] public float minDistance = 2.5f;
         }
 
         [Header("摄像机")]

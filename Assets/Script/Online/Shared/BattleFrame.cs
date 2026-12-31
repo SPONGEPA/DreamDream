@@ -195,6 +195,8 @@ namespace DreamNet
         public bool HasDreamer;
         public ScenePose Dreamer;
         public float StartTime, StopTime, PatternTime;
+        public byte SkillId;
+        public float SkillTime;
         public readonly List<Actor> Actors = new List<Actor>(Match.Capacity);
         public readonly byte[] Owners = new byte[SceneRules.TileCount];
         public int Spawned;
@@ -215,7 +217,8 @@ namespace DreamNet
         public void ClearObjects()
         {
             Actors.Clear(); Bugs.Clear(); Pieces.Clear(); Lines.Clear(); Areas.Clear(); Bullets.Clear();
-            PatternTime = 0f;
+            PatternTime = SkillTime = 0f;
+            SkillId = 0;
         }
 
         public byte[] Encode()
@@ -250,6 +253,10 @@ namespace DreamNet
                 {
                     if (!(PatternTime >= 0f && PatternTime <= 100000f)) throw new InvalidDataException("弹幕时间轴时刻无效");
                     w.Write(PatternTime);
+                    if (SkillId > 5 || !(SkillTime >= 0f && SkillTime <= 100000f) || (SkillId == 0 && SkillTime != 0f))
+                        throw new InvalidDataException("技能演出状态无效");
+                    w.Write(SkillId);
+                    w.Write(SkillTime);
                     for (int i = 0; i < Owners.Length; i += 4)
                         w.Write((byte)(Owners[i] | Owners[i+1] << 2 | Owners[i+2] << 4 | Owners[i+3] << 6));
                 }
@@ -351,6 +358,8 @@ namespace DreamNet
                 if (Map == Arena.Tiles)
                 {
                     PatternTime = Number(r, 0f, 100000f);
+                    SkillId = (byte)Count(r.ReadByte(), 5);
+                    SkillTime = Number(r, 0f, SkillId == 0 ? 0f : 100000f);
                     for (int i = 0; i < Owners.Length; i += 4)
                     {
                         int bits = r.ReadByte();

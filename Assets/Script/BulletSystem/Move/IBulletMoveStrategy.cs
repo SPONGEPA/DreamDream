@@ -14,6 +14,6 @@
         void OnSpawn(DataBullet bullet);
 
         /// <summary>每帧调用，驱动子弹运动。</summary>
-        void Move(DataBullet bullet);
+        void Move(DataBullet bullet, float delta);
     }
 }

@@ -18,6 +18,7 @@ namespace Script.Charactor.Bullet
             {
                 { BulletMoveType.Straight, new StraightMoveStrategy() },
                 { BulletMoveType.Tracking, new TrackingMoveStrategy() },
+                { BulletMoveType.ParabolicRoll, new ParabolicRollStrategy() },
             };
 
         private static readonly IBulletMoveStrategy _fallback = new StraightMoveStrategy();

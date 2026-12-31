@@ -126,7 +126,12 @@ namespace Tests.PlayMode
             }
             for (int i = 0; i < (full ? BattleFrame.MaxLines : 2); i++)
                 frame.Lines.Add(new BattleFrame.Visual { Id = i + 1, Pose = At(i), Time = i == 0 ? -1 : 0.5f });
-            if (frame.Map == Arena.Tiles) frame.PatternTime = 13.5f;
+            if (frame.Map == Arena.Tiles)
+            {
+                frame.PatternTime = 13.5f;
+                frame.SkillId = 4;
+                frame.SkillTime = 1.25f;
+            }
             for (int i = 0; i < (full ? BattleFrame.MaxAreas : 2); i++)
                 frame.Areas.Add(new BattleFrame.Area
                 {
@@ -175,6 +180,7 @@ namespace Tests.PlayMode
             {
                 Check(frame.Owners.Length == 96, "tile count");
                 Check(frame.PatternTime == 13.5f, "pattern timeline clock");
+                Check(frame.SkillId == 4 && frame.SkillTime == 1.25f, "independent cast clock");
                 for (int i = 0; i < frame.Owners.Length; i++) Check(frame.Owners[i] == 1 + (i % 12 + i / 12) % 2, "tile ownership");
             }
             if (frame.Map == Arena.Swarm)
@@ -259,6 +265,68 @@ namespace Tests.PlayMode
             score.Advance(1);
             score.Advance(86);
             Check(score.White == 48 && score.Black == 48 && score.CheckMission() == -1, "full map draw");
+
+            paints = 0;
+            score = new BlackAndWhiteScore((index, side) => paints++);
+            int ball = -1, other = -1;
+            score.GroundSegment(.5, .5, .5, .5, ref ball);
+            score.GroundSegment(.5, .5, .5, .5, ref other);
+            Check(ball == 0 && paints == 0 && score.OwnerAt(0) == 1, "landing waits for Advance");
+            score.Advance(1);
+            Check(score.White == 47 && score.Black == 49 && paints == 1, "two landings merge into one turn");
+            score.GroundSegment(.5, .5, .9, .5, ref ball);
+            score.Advance(1);
+            Check(paints == 1, "no repeat while rolling inside one tile");
+            score.GroundSegment(.9, .5, 14, .5, ref ball);
+            score.Advance(1);
+            Check(paints == 12 && ball == -1 && score.White == 48, "large step reaches the far edge without wrapping");
+            score.GroundSegment(14, .5, 10.5, .5, ref ball);
+            score.Advance(1);
+            Check(paints == 14 && ball == 10 && score.OwnerAt(11) == 2, "re-entry rolls visited tiles again");
+
+            ball = -1;
+            score = new BlackAndWhiteScore();
+            score.GroundSegment(.5, 3.5, 2, 2, ref ball);
+            score.Advance(1);
+            score.GroundSegment(2, 2, 3.5, .5, ref ball);
+            score.Advance(1);
+            Check(ball == 3 && score.White == 52 && score.OwnerAt(26) == 1 && score.OwnerAt(13) == 1,
+                "split diagonal visits only four tiles, not neighbours touching a corner");
+            score.GroundSegment(3.5, .5, .5, 3.5, ref ball);
+            score.Advance(1);
+            Check(score.White == 49 && score.OwnerAt(3) == 1 && ball == 36, "reverse skips starting tile");
+
+            score = new BlackAndWhiteScore();
+            ball = -1;
+            score.Claim(0, 1);
+            score.Claim(1, 1);
+            score.Claim(1, 2);
+            score.Claim(2, 2);
+            score.GroundSegment(.5, .5, 2.5, .5, ref ball);
+            score.Advance(1);
+            Check(score.White == 48 && score.OwnerAt(2) == 1, "standing blocks rolls");
+            other = -1;
+            score.GroundSegment(.5, .5, 3.5, .5, ref other);
+            score.Claim(middle, 1, true);
+            score.Claim(middle, 2, true);
+            score.GroundSegment(3.5, 3.5, 5.5, 3.5, ref ball);
+            score.Advance(1);
+            Check(score.OwnerAt(0) == 1 && score.OwnerAt(1) == 2 && score.OwnerAt(2) == 2 && score.OwnerAt(3) == 1,
+                "single or contested exits take precedence but free tiles flip");
+            Check(score.OwnerAt(middle - 2) == 1 && score.OwnerAt(middle - 1) == 2 && score.OwnerAt(middle) == 1,
+                "single or contested skills block rolls");
+            score.Advance(88);
+            Check(score.OwnerAt(0) == 1 && score.OwnerAt(1) == 2 && score.OwnerAt(middle) == 1, "vetoed rolls expire");
+            score.GroundSegment(.5, .5, .5, .5, ref ball);
+            score.Advance(1);
+            Check(score.OwnerAt(0) == 1, "no rolling after timeout");
+
+            ball = -1;
+            score = new BlackAndWhiteScore();
+            score.GroundSegment(.5, .5, 1.5, 1.50001, ref ball);
+            score.Advance(90);
+            Check(score.OwnerAt(12) == 1 && score.OwnerAt(1) == 2 && score.Black == 49 && score.CheckMission() == 2,
+                "a near-corner crossing includes even a very short visit on the final tick");
         }
 
         private void SpawnAssignments()
@@ -349,17 +417,43 @@ namespace Tests.PlayMode
                         table.Peers[i].Submit(request);
                         request.FireTap = request.SkillTap = request.MapTap = false;
                         request.X = -0.5f;
+                        request.AimZ = 8;
                         table.Peers[i].Submit(request);
                     }
                     for (int i = 0; i < 6; i++) { table.Pump(); Thread.Sleep(1); }
                     for (int i = 0; i < count; i++)
                     {
                         var value = host.Consume(i + 1);
-                        Check(value.HasAim && value.AimX == -18f + i && value.AimZ == -4 && value.AimY == 0.25f, "seat aim");
+                        Check(value.HasAim && value.AimX == -18f + i && value.AimZ == 8 && value.AimY == 0.25f, "seat aim");
+                        Check(value.HasMapAim && value.MapAimX == -18f + i && value.MapAimZ == -4 && !value.MapAimIsCurrent, "map press keeps original ground hit");
                         Check(value.FireHeld && value.FireTap && value.MapTap && value.SkillHeld && value.SkillTap, "button edges");
                         Check(value.X == -0.5f && value.Z == -0.75f, "latest movement");
                         value = host.Consume(i + 1);
                         Check(!value.MapTap && !value.FireTap && !value.SkillTap && value.FireHeld, "repeated button edge");
+                    }
+                    if (map == Arena.Domino)
+                    {
+                        var press = new BattleInput
+                        {
+                            MapTap = true, FireTap = true, FireHeld = true, HasAim = true,
+                            AimX = 7, AimZ = 8.5f, WeaponYawRadians = -1.25f
+                        };
+                        table.Peers[1].Submit(press);
+                        for (int i = 0; i < 6; i++) { table.Pump(); Thread.Sleep(1); }
+                        var shot = host.Consume(2);
+                        Check(shot.MapTap && shot.FireTap && shot.HasMapAim && shot.MapAimIsCurrent &&
+                            shot.WeaponYawRadians == -1.25f && shot.MapAimX == 7 && shot.MapAimZ == 8.5f && shot.MapAimY == 0,
+                            "simultaneous fire and placement keep separate aims");
+                        shot = host.Consume(2);
+                        Check(!shot.MapTap && !shot.FireTap && !shot.HasMapAim && shot.FireHeld &&
+                            shot.WeaponYawRadians == -1.25f && shot.MapAimIsCurrent, "held fire retains yaw without replaying Q");
+                        table.Peers[1].Submit(press);
+                        table.Peers[1].Submit(new BattleInput { X = .5f, HasAim = true, AimZ = 42, AimY = 300 });
+                        for (int i = 0; i < 6; i++) { table.Pump(); Thread.Sleep(1); }
+                        shot = host.Consume(2);
+                        Check(shot.MapTap && shot.FireTap && shot.HasMapAim && shot.MapAimZ == 8.5f &&
+                            !shot.MapAimIsCurrent && !shot.WeaponYawRadians.HasValue && shot.AimZ == 42 && shot.AimY == 300,
+                            "later weapon aim replaces yaw but preserves Q position");
                     }
                     for (int i = 0; i < 30; i++) table.Pump();
                     Check(!host.Consume(2).FireHeld && host.Consume(2).X == 0, "stale input must expire");

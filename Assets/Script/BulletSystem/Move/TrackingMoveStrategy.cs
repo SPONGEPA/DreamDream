@@ -14,7 +14,7 @@ namespace Script.Charactor.Bullet
             bullet.TrackTarget = FindEnemy(bullet);
         }
 
-        public void Move(DataBullet bullet)
+        public void Move(DataBullet bullet, float delta)
         {
             GameObject target = bullet.TrackTarget;
 

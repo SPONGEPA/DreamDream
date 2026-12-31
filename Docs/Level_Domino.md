@@ -29,10 +29,14 @@
 | 预设链条路线 | 若干条从起始台座通向最终牌的**路径**，做梦人只沿路线放牌，详见 §5 |
 | 起始牌台座 | 固定位置，链条起点。**开局为空**，做梦人放下的第一张牌即为起始牌 `S` |
 | 最终牌台座 | 固定位置，**开局场景中唯一预先存在的骨牌**，放置全场最大的牌 `T` |
-| 桌边（做梦人） | 场景背景，做梦人的放牌动画在此播放 |
-| 桌面杂物 | 杯子、书本、笔等，作为掩体与视觉尺度参照 |
+| 前沿（做梦人） | 开口位于 +Z，做梦人座位 (0,0,28)。开场第三人称水平朝向做梦人，之后自由旋转 |
+| 卧室家具与玩具 | 地毯外围的视觉尺度参照，不提供掩体或碰撞 |
 
-> 场景美术走 `MapConfig.arena.artPrefabPath` 加载整套桌面预制体；地面（桌面）tag + layer 必须是 `land`，桌沿 tag `wall` / layer `Wall`。
+> 当前使用 `BattleState` 中的 `Domino` 实例，缺失时按 `MapConfig.arena.artPrefabPath` 加载预制体。下文的桌面指地毯对应的原玩法平面；地面 tag + layer 为 `land`，边墙 tag `wall` / layer `Wall`。`DominoBedroom` 仅提供布景，路线与动态牌阵独立于美术。
+
+当前第三人称下，天使以屏幕中心瞄准地面按 Q。金色菱形表示射线落在场内，不代表已冷却或该位置没有其他牌。联机由本地取点，房主保留按下时的落点并复核空位。同时射击时，武器沿原水平瞄准方向开火，不转向近处的放牌点。恶魔仍以自身为中心推倒。
+
+做梦人在原计时结束前最多 0.82 秒预伸手，不提前占位；计时结束按原规则重新检查槽位并落牌。指尖目标为实际牌顶，松开、抬手、收回最多 0.76 秒。满牌、连通或目标失效时只收手，不为演出额外生成牌。
 
 ---
 
@@ -354,7 +358,7 @@ L(g,N) = Σ h_i * spacingRatio = spacingRatio * h0 * Σ g^((i-1)/3)
 | 内容 | 落点 |
 |---|---|
 | 地图注册 | `Resources/Config/MapConfigTable.asset` 新增一行：`mapName: Domino`，`ruleHandlerTypeName: Script.Map.Domino.DominoRuleHandler` |
-| 场地与美术 | `MapConfig.arena`：`artPrefabPath` 指向桌面场景预制体，`buildWhiteBoxField: false`；桌面 tag+layer = `land`，桌沿 tag `wall` / layer `Wall` |
+| 场地与美术 | `MapConfig.arena`：`artPrefabPath` 指向 `Prefab/Map/Domino`，`buildWhiteBoxField: false`；卧室与碰撞分层，地面 tag+layer = `land`，边墙 tag `wall` / layer `Wall` |
 | 规则实现 | 新建 `Assets/Script/Map/Domino/DominoRuleHandler.cs : MapRuleHandler`，实现 `OnMapBegin` / `OnMapUpdate` / `CheckMission` |
 | 骨牌本体 | `Assets/Script/Map/Domino/Domino.cs : HPElement`，重写 `SetHP` 走双向 `B` 逻辑而非普通扣血 |
 | 链条检测 | `Assets/Script/Map/Domino/DominoChainSolver.cs`（纯 C# 类，无 MonoBehaviour，便于 EditMode 单测） |

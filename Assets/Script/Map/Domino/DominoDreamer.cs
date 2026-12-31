@@ -77,8 +77,15 @@ namespace Script.Map.Domino
         private float _timer;
         private Transform _hand;
         private Vector3 _handHome;
-        private Vector3 _handTarget;
-        private float _handAnim = 1f;
+        private DominoDealerView _view;
+        private Vector3 _approachStart;
+        private Quaternion _approachRotation;
+        private Vector3 _releasePoint;
+        private Quaternion _releaseRotation;
+        private float _returnTime;
+        private bool _reaching;
+        private Vector3 _approachTarget;
+        private float _approachFrom;
 
         public IReadOnlyList<DominoRouteRuntime> Routes => _routes;
         internal Transform Hand => _hand;
@@ -123,52 +130,51 @@ namespace Script.Map.Domino
             }
         }
 
-        /// <summary>建一个简单的「做梦人」形象与放牌用的手，纯代码，无美术依赖。</summary>
         public void BuildVisual(Vector3 seatPosition, float tableY)
         {
+            seatPosition.y = tableY;
             transform.position = seatPosition;
-
-            GameObject bodyGo = WhiteBoxPrimitive.Create(PrimitiveType.Capsule, new Color(0.42f, 0.45f, 0.58f));
-            bodyGo.name = "DreamerBody";
-            bodyGo.transform.SetParent(transform, false);
-            bodyGo.transform.localPosition = new Vector3(0f, 6f, 0f);
-            bodyGo.transform.localScale = new Vector3(5f, 6f, 5f);
-            Object.Destroy(bodyGo.GetComponent<Collider>());
-
-            GameObject headGo = WhiteBoxPrimitive.Create(PrimitiveType.Sphere, new Color(0.85f, 0.76f, 0.66f));
-            headGo.name = "DreamerHead";
-            headGo.transform.SetParent(transform, false);
-            headGo.transform.localPosition = new Vector3(0f, 14f, 0f);
-            headGo.transform.localScale = Vector3.one * 4.5f;
-            Object.Destroy(headGo.GetComponent<Collider>());
-
-            var nightcap = Resources.Load<GameObject>("Prefab/Map/DominoMaterials/Clockwork/Sleeper");
-            if (nightcap != null) Instantiate(nightcap, transform, false);
-
-            GameObject handGo = WhiteBoxPrimitive.Create(PrimitiveType.Sphere, new Color(0.9f, 0.8f, 0.7f));
-            handGo.name = "DreamerHand";
-            Object.Destroy(handGo.GetComponent<Collider>());
-            handGo.transform.localScale = Vector3.one * 1.6f;
-            _hand = handGo.transform;
-            _handHome = seatPosition + Vector3.up * (tableY + 6f);
-            _hand.position = _handHome;
-            _handTarget = _handHome;
+            _handHome = seatPosition + new Vector3(-4.6f, 3.8f, -3f);
+            _hand = new GameObject("GripTarget").transform;
+            _hand.SetParent(transform, false);
+            _hand.SetPositionAndRotation(_handHome, Quaternion.Euler(28f, 0f, 0f));
+            _view = gameObject.AddComponent<DominoDealerView>();
+            _view.Bind(_hand);
         }
 
         /// <summary>每帧由规则处理器驱动（不是 Unity Update，保持与地图逻辑帧一致）。</summary>
         public void Tick(float deltaTime, int standingCount, int dominoMax, bool chainConnected)
         {
-            AnimateHand(deltaTime);
-
-            if (_handler == null || _activeIndex < 0) return;
-            if (chainConnected) return;                 // 连通后不再放牌，进入纯演出
-            if (standingCount >= dominoMax) return;     // §5.3.4 数量硬上限
+            if (_handler == null || _activeIndex < 0 || chainConnected || standingCount >= dominoMax)
+            {
+                Retract(deltaTime);
+                return;
+            }
 
             _timer += deltaTime;
-            if (_timer < placeInterval) return;
+            if (_timer < placeInterval)
+            {
+                float lead = Mathf.Min(.82f, placeInterval * .48f);
+                var route = ActiveRoute;
+                float left = placeInterval - _timer;
+                if (left < lead && route != null && route.Feasible)
+                {
+                    int index = FindGapSlot(route);
+                    if (index >= 0)
+                    {
+                        var slot = route.plan.slots[index];
+                        var top = slot.position;
+                        top.y = DominoRuntime.TableY + DominoSpec.Height(slot.weight);
+                        Approach(top, slot.forward, 1f - left / lead);
+                        return;
+                    }
+                }
+                Retract(deltaTime);
+                return;
+            }
             _timer = 0f;
-
             PlaceOnce();
+            BeginReturn();
         }
 
         private void PlaceOnce()
@@ -192,7 +198,7 @@ namespace Script.Map.Domino
             if (piece == null) return;
 
             PlacedCount++;
-            ReachHand(piece.transform.position);
+            Approach(piece.transform.position + Vector3.up * piece.Height, piece.transform.forward, 1f);
         }
 
         /// <summary>
@@ -277,22 +283,62 @@ namespace Script.Map.Domino
 
         // ── 手的放牌动画 ───────────────────────────────────────────────────
 
-        private void ReachHand(Vector3 target)
+        internal void ApplyHandPose(Vector3 position, Quaternion rotation)
         {
-            _handTarget = target + Vector3.up * 2f;
-            _handAnim = 0f;
+            _hand.SetPositionAndRotation(position, rotation);
+            _view.SampleRemotePose();
         }
 
-        private void AnimateHand(float deltaTime)
+        private void Approach(Vector3 top, Vector3 forward, float progress)
         {
             if (_hand == null) return;
+            if (!_reaching || !_approachTarget.Equals(top))
+            {
+                _approachStart = _hand.position;
+                _approachRotation = _hand.rotation;
+                _approachTarget = top;
+                _approachFrom = _reaching || progress > .25f ? progress : 0f;
+            }
+            if (progress < 1f)
+                progress = (progress - _approachFrom) / Mathf.Max(.0001f, 1f - _approachFrom);
+            _reaching = true;
+            _returnTime = 0f;
+            forward.y = 0f;
+            float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            if (yaw > 90f) yaw -= 180f;
+            if (yaw < -90f) yaw += 180f;
+            float reach = Mathf.SmoothStep(0f, 1f, progress / .82f);
+            float lift = Mathf.SmoothStep(0f, 1f, progress / .32f);
+            float lower = Mathf.SmoothStep(0f, 1f, (progress - .65f) / .35f);
+            var grip = Vector3.Lerp(_approachStart, top, reach);
+            grip.y = Mathf.Lerp(Mathf.Lerp(_approachStart.y, Mathf.Max(9.6f, top.y + 2f), lift), top.y, lower);
+            var facing = Quaternion.Euler(0f, yaw * reach, 0f);
+            _hand.SetPositionAndRotation(grip, Quaternion.Slerp(_approachRotation, facing, lift));
+        }
 
-            _handAnim = Mathf.Min(1f, _handAnim + deltaTime * 1.6f);
-            // 0 → 0.5 伸手过去，0.5 → 1 收回来。
-            Vector3 target = _handAnim < 0.5f
-                ? Vector3.Lerp(_handHome, _handTarget, _handAnim * 2f)
-                : Vector3.Lerp(_handTarget, _handHome, (_handAnim - 0.5f) * 2f);
-            _hand.position = Vector3.Lerp(_hand.position, target, deltaTime * 10f);
+        private void BeginReturn()
+        {
+            if (!_reaching || _hand == null) return;
+            _reaching = false;
+            _releasePoint = _hand.position;
+            _releaseRotation = _hand.rotation;
+            _returnTime = Mathf.Clamp(placeInterval * .45f, .06f, .76f);
+        }
+
+        private void Retract(float delta)
+        {
+            BeginReturn();
+            if (_returnTime <= 0f || _hand == null) return;
+            _returnTime = Mathf.Max(0f, _returnTime - delta);
+            float t = 1f - _returnTime / Mathf.Clamp(placeInterval * .45f, .06f, .76f);
+            float release = Mathf.SmoothStep(0f, 1f, t / .17f);
+            float rise = Mathf.SmoothStep(0f, 1f, (t - .1f) / .3f);
+            float withdraw = Mathf.SmoothStep(0f, 1f, (t - .29f) / .71f);
+            var point = Vector3.Lerp(_releasePoint, _handHome, withdraw);
+            point.y = Mathf.Lerp(Mathf.Lerp(_releasePoint.y, Mathf.Max(9.6f, _releasePoint.y + 2f), rise),
+                _handHome.y, Mathf.SmoothStep(0f, 1f, (t - .67f) / .33f));
+            var rotation = Quaternion.Slerp(_releaseRotation, Quaternion.identity, withdraw);
+            _hand.SetPositionAndRotation(point, rotation * Quaternion.Euler(28f * release, 0f, 0f));
         }
     }
 }

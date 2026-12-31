@@ -31,6 +31,16 @@ namespace Script.Charactor.Pattern
         Rect WarningBounds { get; }
     }
 
+    public interface IVisualEmitter
+    {
+        Vector3 VisualOrigin(Vector3 origin);
+    }
+
+    public interface IPhysicalProjectileField
+    {
+        void GroundSegment(Vector3 from, Vector3 to, ref int lastCell);
+    }
+
     public enum EmitAnchor
     {
         [InspectorName("发射器")] Emitter,
@@ -90,6 +100,20 @@ namespace Script.Charactor.Pattern
         public string layerName = "Layer";
         [InspectorName("图层类型")] public EmitLayerType layerType = EmitLayerType.Projectile;
         [InspectorName("普通弹幕锚点")] public EmitAnchor anchor;
+
+        [Header("抛射滚动")]
+        [Range(0.1f, DreamNet.BattleFrame.MaxAreaDuration)] public float flightTime = 1.5f;
+        [Min(0f)] public float arcHeight = 2.5f;
+        [Range(0.1f, DreamNet.BattleFrame.MaxAreaRadius)] public float rollRadius = 0.8f;
+        [Min(0f)] public float pushClearance = 0.2f;
+        [Min(0)] public int landingDamage = 1;
+        public bool sidePush = true;
+        public bool shatterAtEdge = true;
+        public bool showLandingWarning = true;
+
+        [Header("物理弹幕")]
+        [Tooltip("允许本层物理弹幕在接地时触发地图交互。")]
+        public bool interactWithGround = true;
 
         [Header("预警攻击")]
         [InspectorName("范围模板"), Tooltip("留空使用本图层的作用半径。指定后使用模板中的形状和尺寸。")]

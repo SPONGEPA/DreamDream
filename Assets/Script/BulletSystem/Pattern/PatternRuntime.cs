@@ -1,10 +1,25 @@
 using System.Collections.Generic;
 using DreamNet;
+using Script.Charactor.Bullet;
 using UnityEngine;
 
 namespace Script.Charactor.Pattern
 {
-    public sealed class PatternRuntime
+    public interface IPatternShotStrategy
+    {
+        void Spawn(IPatternShotContext context, BulletShot shot, int team, Vector3 origin);
+    }
+
+    public interface IPatternShotContext
+    {
+        Rect? Bounds { get; }
+        Vector3 VisualOrigin(Vector3 origin);
+        DataBullet Create(EmitLayer layer, Vector3 position, Quaternion rotation, int team);
+        bool CanShowWarning(EmitLayer layer);
+        void ShowWarning(EmitLayer layer, Vector3 center, float radius, float duration);
+    }
+
+    public sealed class PatternRuntime : IPatternShotContext
     {
         private const float ImpactSeconds = 0.25f;
 
@@ -68,7 +83,7 @@ namespace Script.Charactor.Pattern
             if (pattern.UsesPlayers) CollectPlayers(origin.y);
             _shots.Clear();
             pattern.GenerateWave(origin, rotation, waveIndex, _players, _shots, null);
-            foreach (var shot in _shots) Spawn(shot, Mathf.Clamp(belong ?? shot.layer.belong, 0, 2));
+            foreach (var shot in _shots) Spawn(shot, Mathf.Clamp(belong ?? shot.layer.belong, 0, 2), origin);
 
             foreach (var layer in pattern.layers)
             {
@@ -131,9 +146,15 @@ namespace Script.Charactor.Pattern
             }
         }
 
-        private void Spawn(BulletShot shot, int team)
+        private void Spawn(BulletShot shot, int team, Vector3 origin)
         {
             var layer = shot.layer;
+            var config = layer.bulletId > 0 ? BulletConfigDatabase.Get(layer.bulletId) : null;
+            if (config != null && BulletMoveStrategyFactory.Get(config.moveType) is IPatternShotStrategy strategy)
+            {
+                strategy.Spawn(this, shot, team, origin);
+                return;
+            }
             var rotation = shot.direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(shot.direction) : Quaternion.identity;
             IBullet bullet;
             if (layer.bulletId > 0)
@@ -143,6 +164,7 @@ namespace Script.Charactor.Pattern
             else return;
 
             if (bullet == null) return;
+            if (bullet is DataBullet data) data.BindPattern(layer);
             if (bullet.TryGetComponent(out Rigidbody body))
             {
                 float speed = layer.speedOverride > 0 ? layer.speedOverride : bullet.GetSpeed();
@@ -150,6 +172,53 @@ namespace Script.Charactor.Pattern
             }
             if (layer.lifetime > 0 && _game.ActiveBullets.TryGetValue(bullet, out int id))
                 _timed.Add(new TimedShot { Bullet = bullet, SpawnId = id, Expires = _time + layer.lifetime });
+        }
+
+        Rect? IPatternShotContext.Bounds => (_game.Rules as IWarningField)?.WarningBounds;
+
+        Vector3 IPatternShotContext.VisualOrigin(Vector3 origin) =>
+            _game.Rules is IVisualEmitter emitter ? emitter.VisualOrigin(origin) : origin;
+
+        DataBullet IPatternShotContext.Create(EmitLayer layer, Vector3 position, Quaternion rotation, int team)
+        {
+            if (!CanRun) return null;
+            var bullet = _game.CreateBullet(layer.bulletId, position, rotation, team) as DataBullet;
+            if (bullet == null || !_game.ActiveBullets.TryGetValue(bullet, out int id)) return null;
+            bullet.BindPattern(layer);
+            _timed.Add(new TimedShot
+            {
+                Bullet = bullet, SpawnId = id,
+                Expires = layer.lifetime > 0f ? _time + layer.lifetime : float.PositiveInfinity
+            });
+            return bullet;
+        }
+
+        bool IPatternShotContext.CanShowWarning(EmitLayer layer)
+        {
+            if (!CanRun) return false;
+            if (_zones.Count < BattleFrame.MaxAreas) return true;
+            if (!_overflow) Debug.LogWarning($"[Bullet Pattern] {layer.layerName} 预警已满，跳过本次发射。");
+            _overflow = true;
+            return false;
+        }
+
+        void IPatternShotContext.ShowWarning(EmitLayer layer, Vector3 center, float radius, float duration)
+        {
+            if (!CanRun || _zones.Count >= BattleFrame.MaxAreas) return;
+            duration = Mathf.Clamp(duration, .1f, BattleFrame.MaxAreaDuration);
+            var zone = new Zone
+            {
+                State = new BattleFrame.Area
+                {
+                    Id = ++_nextId, X = center.x, Y = center.y, Z = center.z,
+                    Radius = Mathf.Clamp(radius, .1f, BattleFrame.MaxAreaRadius), Duration = duration, Remaining = duration,
+                    WarningEffect = _effects.Register(layer.warningEffect, _game.Online != null),
+                    ImpactEffect = _effects.Register(layer.impactEffect, _game.Online != null)
+                },
+                Time = _time + duration
+            };
+            Present(_zones.Count, zone.State);
+            _zones.Add(zone);
         }
 
         internal void Tick(float delta)
@@ -161,8 +230,14 @@ namespace Script.Charactor.Pattern
                 var shot = _timed[i];
                 if (Current(shot))
                 {
-                    if (shot.Expires > _time) continue;
-                    _game.DestroyBullet(shot.Bullet, shot.Bullet.GetBulletName());
+                    if (shot.Expires > _time)
+                    {
+                        if (!(shot.Bullet is DataBullet data) || !data.PatternDriven) continue;
+                        data.AdvancePattern(delta);
+                        if (_released) return;
+                        if (Current(shot)) continue;
+                    }
+                    else _game.DestroyBullet(shot.Bullet, shot.Bullet.GetBulletName());
                 }
                 _timed.RemoveAt(i);
             }

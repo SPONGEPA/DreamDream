@@ -13,13 +13,25 @@ MonoBehaviour:
   m_Name: StarRing
   m_EditorClassIdentifier: 
   delay: 0
-  fireRate: 1
-  waveCount: 1
+  fireRate: 1.5
+  waveCount: 4
   loop: 0
   layers:
   - layerName: "\u661F\u73AF \xB7 360\xB0"
     layerType: 0
     anchor: 0
+    flightTime: 1.5
+    arcHeight: 2.5
+    rollRadius: 0.8
+    pushClearance: 0.2
+    landingDamage: 1
+    sidePush: 1
+    shatterAtEdge: 1
+    showLandingWarning: 1
+    interactWithGround: 1
+    rangeTemplate: {fileID: 0}
+    rangeYaw: 0
+    rangeFollowsEmitter: 0
     warningAnchor: 0
     fixedPosition: {x: 0, y: 0, z: 0}
     relativeToEmitter: 0
@@ -44,7 +56,7 @@ MonoBehaviour:
     speedOverride: 4.4
     belong: 0
     shape: 1
-    count: 16
+    count: 20
     rows: 1
     cols: 1
     originOffset: {x: 0, y: 0.5, z: 0}
@@ -52,4 +64,4 @@ MonoBehaviour:
     spacing: 0.5
     baseAngle: 0
     angleRange: 60
-    spinPerWave: 0
+    spinPerWave: 10

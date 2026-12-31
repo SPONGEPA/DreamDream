@@ -31,13 +31,22 @@
 
 从 StartState 进入多米诺骨牌，检查北侧终点牌和后续放下的路线牌。确认 Console 无 DreamToy 编译错误，Body 材质为 IvorySoft，场景中无洋红色错误材质。比较直立、临界摇晃、倒地和对象池复用后的颜色；按 [美术规范](ArtDirection.md) 验收。用 Frame Debugger 检查有阴影光源时的投影及前向通道，比较同等牌数下的开销。
 
+## 多米诺卧室箱庭
+
+`Domino.prefab → DominoBedroom` 下有 18 组房间网格和背景底板 `Studio`，共用 `DominoRoom/Morning.mat`。关闭旧 `Moonlight` 和原地面、四墙的 Renderer，保留 `floor`、墙体碰撞、南墙引用、`MapBoundary` 和路线。新布景没有 Collider；台座、做梦人和骨牌仍由玩法层生成。
+
+- 仅 `DominoBedroom` 绕 Y 轴旋转 180°，窗户朝世界 −Z，做梦人在 +Z。`Studio` 增加内向天幕。保留原正交美术预览作造型参考；运行时不再使用相机投影贴图。
+- 从 `Sunroom.blend` 读取求值网格，Blender `(x,y,z)` 转 Unity `(x,z,y)` 并反转绕序，复用各组原点。每面按法线主轴选择平面 UV，重复平铺；顶点 RGB 取 `Morning_RRGGBB` 的 sRGB，A 字节为 `50 × 材质类别 + round(46 × 遮蔽亮度)`，0–4 分别对应普通、木纹、织物、发光、背景。静态遮蔽由半球采样生成。位置、法线、UNorm8 颜色、UV0 共 36 字节。地毯顶面低于碰撞面约 0.001。
+- `Morning.png` 是 1024² 线性数据纹理，R/G 为木纹与织物，B 为地面接触遮蔽，采样坐标为 `0.5 - worldXZ / 96`。移动家具后应更新遮蔽。`DreamToy/Domino Morning` 根据法线计算主光、环境光和窗边暖光，接收实时阴影、写入深度。静态物件不重复投影，动态牌面和闪白保持独立。
+- 第三人称复用 Spring Arm。按四个出生点分别计算初始水平角，之后由鼠标控制；距离 9，FOV 70°，初始俯角 7°，允许 −10° 至 60°。仅本关附加场地边界约束，防止高俯角时镜头越过低墙。终牌使用可视牌身的朝向包围盒限制镜头距离，随摇摆和倒下更新；即使客机关闭碰撞体，镜头也沿原角度收缩，离开后平滑恢复，不隐藏终牌。
+
 ## 第三轮：地图地面、墙体与障碍物
 
 入口分两类：前三张图由 `BattleState` 中的 `DreamArenaSet` 选择已有预制体；攀登由 `MapSceneBuilder` 生成地面和四壁并从 Resources 加载材质。以下路径均相对 `Assets/Resources/Prefab/Map/`。
 
 |区域|实际使用的资源|本轮处理|
 |---|---|---|
-|Domino|`DominoMaterials/Clockwork/Walnut.mat`、`Lacquer.mat`|桌面及四壁原位换 Shader，保留木纹、贴图变换、前墙引用和装饰层|
+|Domino|`DominoRoom/Morning.mat`|卧室箱庭替代可见桌面和四壁，原碰撞、前墙引用与动态骨牌独立保留|
 |BlackAndWhite|`BlackAndWhite/Astrarium/Twilight.mat`、`BlueHour.mat`|各 48 格原位切换；不改 lattices 层级、顺序及隐藏墙|
 |Climbing|`Climbing/Highland.mat`、`Ridge.mat`|沿用原路径和 GUID。地面和围挡共用两份材质，不涉及 SummitTrail 路线或光环|
 |CockroachesSea|`CockroachesSea.prefab` → `RoomSoft/Soft*.mat`|21 份独立材质，40 个槽位：2 个地面网格、1 面实体墙、27 个道具网格、10 个柜体零件。仅替换激活房间中的目标槽位，不改共享 Coach 与第三方材质|
@@ -50,7 +59,7 @@
 
 |材质类别|混色比例|光照权重|Wrap / Smoothness|高光 / 边缘光|
 |---|---:|---:|---|---|
-|桌面 / 攀登地面 / 房间地板|0.22 / 0.62 / 0.36|0.68|0.42 / 0.18|0.018 / 0.008|
+|旧桌面（停用） / 攀登地面 / 房间地板|0.22 / 0.62 / 0.36|0.68|0.42 / 0.18|0.018 / 0.008|
 |墙体|0.56|0.82|0.40 / 0.27|0.055 / 0.05|
 |棋格|0|0.12|0.40 / 0.18|0.008 / 0|
 |房间道具及柜体|默认 0.22；积木 0.08、门 0.34、柜框 0.38、抽屉 0.36、深色件 0.85|0.86|0.36 / 0.32|0.085 / 0.06|
@@ -59,7 +68,7 @@
 
 ### 回归检查与回退
 
-- 从正式入口进入多米诺，观察木纹、沿墙移动及南墙镜头遮挡；黑白棋盘用主机和客户端观察同一次占格，核对颜色归属。
+- 从正式入口进入多米诺，转身看窗户和两侧家具，沿地毯四边移动，检查骨牌底边、台座和做梦人的手是否可辨；黑白棋盘用主机和客户端观察同一次占格，核对颜色归属。
 - 蟑螂海绕过柜体、门和积木，对比视觉边缘与实际阻挡；触发护盾并确认没有被替换。单人攀登确认四壁、途经星台与路线反馈。
 - 检查 Console 的 Shader 错误；同机位比较亮暗、法线细节损失和帧时。当前仅做资源静态校验，未完成 Unity 运行及联机验收。
 - 回退本轮时成组恢复六份原位材质和 `CockroachesSea.prefab` 的材质引用，再撤销 `RoomSoft` 及其元数据和本轮 Shader 参数变更。保留前一轮 IvorySoft 及 DreamToy 本体。手动重导地图预制体后需再次核对房间槽位。
@@ -94,11 +103,12 @@
 
 ### 弹体和预警
 
-`Assets/shader/DreamToyCombat.shader` 是 DreamToy 的 URP 透明分支，材质位于 `Assets/Material/DreamToyCombat/`。它用面向相机的单个 Quad 计算球面渐变、奶油色高光和抗锯齿边缘，不依赖场景光照和 Bloom。使用普通 Alpha 混合、深度测试、关闭深度写入，不额外投影。队列为星屑 3010、己方 3040、危险弹 3050；场景遮挡仍生效。不是用不透明角色 Shader 直接替换粒子。
+`Assets/shader/DreamToyCombat.shader` 是 DreamToy 的 URP 透明分支，材质位于 `Assets/Material/DreamToyCombat/`。飞行弹使用真实 Sphere 网格、世界空间法线、主光和视线方向计算立体高光与轮廓，剔除背面。只有命中和死亡星屑走 `_TOY_BURST` 双面广告牌分支。使用普通 Alpha 混合、深度测试、关闭深度写入，不额外投影。队列为星屑 3010、己方 3040、危险弹 3050；场景遮挡仍生效。不是用不透明角色 Shader 直接替换粒子。
 
-- `Resources/Prefab/Bullet/FireBall` 和 `DreamStar` 保留根引用及 BulletGameObject，`keepModelScale = true`。前者移除循环粒子、默认拖尾和回收爆炸，后者改用内嵌星纹。配置中无拖尾或爆炸覆盖；后续不要在配置层重新打开高亮拖尾。六份逻辑弹仅禁用根 MeshRenderer，`IBullet.SetBelong` 不再为禁用的根实例化旧材质。
-- 逻辑弹根缩放 0.1，Y 轴胶囊半径 0.5，水平飞行时半径 0.05。表现子 Quad 边长 0.20，Shader 将局部坐标映射到 ±2，彩壳在半径 1 截止，世界直径 0.10。外侧对比边宽按屏幕像素调整，非伤害范围；这是相机正对的读图标记，不等同于斜视胶囊投影或与玩家相交的总距离。改逻辑弹尺寸时要同步复核两份表现体和测试。
-- `BulletGameObject.DistinguishBulletGameObject` 每次借出按本机角色归属重选共享材质。己方非零同归属用 FriendlyPearl，其余用 DangerPearl 或 DangerStar，找不到本机角色时保守显示危险。远端 Rent 沿用 Team 和 Model，不新增网络字段。攻击线、区域网格、地图预警位置与时间均不改。`PatternArea/Veil` 和 `Flash` 保留透明 Shader，仅降低填充 Alpha，保留原有边界和进度槽位。
+- `Resources/Prefab/Bullet/` 下 5 份表现体保留单位根节点和 `keepModelScale = true`，单个 `DreamToyCore`，无额外碰撞体、拖尾和回收爆炸。ID 1/10 → FireBall、2/12 → JellyLarge、3/11 → HardCandy、13 → HardCandyLarge、20 → DreamStar。旧直接引用 FireBall 的非数据弹沿用默认果冻，21 石膏滚石仍独立。
+- 逻辑弹根缩放 0.1，Y 轴胶囊半径 0.5，水平半径 0.05。单位球名义直径为 `DreamToyCore` 等比缩放 × `_BulletSize`。FireBall 0.25、JellyLarge 0.16、HardCandy 0.15、HardCandyLarge 0.16、DreamStar 0.30。内芯用球面相对球心的世界偏移标出水平直径 0.10 的参考区域，不代表与玩家相交的总距离。
+- `_Finish` 选择果冻、硬糖或星光糖。果冻在三轴上伸缩并校正法线，硬糖纹随模型在局部空间旋转，星光糖用视角相关的透光色。仅阵营符号保持朝向视线，网格不跟随相机旋转。保持单 Pass、无实时折射和投影，密集场景需复核新增球体顶点开销。
+- `BulletGameObject.DistinguishBulletGameObject` 每次借出按本机角色归属重选共享材质。Pearl / Candy / Star 各有 Danger 与 Friendly 两份；仅本机非零同归属使用短横友方芯，其余按危险显示。远端 Rent 沿用 Team 和 Model，不新增网络字段。攻击线、区域网格、地图预警位置与时间均不改。`PatternArea/Veil` 和 `Flash` 保留透明 Shader，仅降低填充 Alpha，保留原有边界和进度槽位。
 
 ### 命中、倒地和复用
 
@@ -109,14 +119,14 @@
 ### 验收与回退
 
 1. Test Runner → PlayMode 运行 `DreamToyCombatVisualsFollowTeamAndHealth`、`PlayerAssemblyAndDreamerPatterns`，再跑现有预警范围与联机用例。核对胶囊、弹速、回收后的敌我材质、连续扣血及倒地复活。
-2. 在两端分别观察中立、己方和敌方弹；相同画质与镜头下检查星环间隙、重叠预警、浅地板和深棋格的可见性。Frame Debugger 核对四份共享材质和渲染顺序；Profiler 对比同等弹数下的透明覆盖、批次和 GC。静态检查和 C# 编译不能代替这些测量。
+2. 在两端分别观察中立、己方和敌方弹；相同画质与镜头下检查星环间隙、重叠预警、浅地板和深棋格的可见性。Frame Debugger 核对六份弹幕共享材质、星屑材质和渲染顺序；Profiler 对比同等弹数下的透明覆盖、批次和 GC。静态检查和 C# 编译不能代替这些测量。
 3. 回退时成组恢复两份表现体、六个根 Renderer、两份区域透明度和两处表现代码；只移除两个角色新增的反馈组件，保留上一轮模型槽覆盖。最后撤回特效资源及对应测试。不可对整个角色预制体执行还原。
 
 ## 第六轮：天空、云层、远山与场内环境光
 
 ### 实际渲染路径
 
-正式战斗为正交俯视，镜头焦点受场地范围约束。背景使用各地图已有的「夜幕云海」水平网格（168 × 104，局部 Y = -7），不是 Unity Skybox。前三图位于 Moonlight；攀登的云海随单人 `SummitTrail` 生成。没实例化该预制体时仍有地面云影和环境光，不会额外生成背景。整块不透明地板会遮住云海，黑白棋盘有边缘留白，适合检查真实露空区域。
+视角由各关配置决定。多米诺的可见背景为卧室箱庭下的 `Studio`，不使用旧云海。使用「夜幕云海」的场景通过水平网格（168 × 104，局部 Y = -7）显示背景，而非 Unity Skybox。攀登的云海随单人 `SummitTrail` 生成，没实例化该预制体时不会额外生成背景。
 
 `MapSceneBuilder.BuildEnvironment` 在运行时设置 Flat 光和 `arena.ambientColor`，覆盖第一轮场景默认补光。本轮仅改 `Assets/Resources/Config/MapConfigTable.asset` 四个 ambientColor，不更改光源强度、相机、雾、场地尺寸和出生点。天光影响受光表面，不给角色、弹幕或 UI 叠加全屏滤镜。主菜单 `Night.png` 未改，四张 Cloudsea 不再引用它。
 
@@ -126,7 +136,7 @@
 
 |云海目录|地面|跨度 / Z / 相位 / 风速|强度|环境色 RGB|
 |---|---|---|---:|---|
-|DominoMaterials/Clockwork|同目录 Walnut|44 / 22 / 0.64 / 0.21|0.126|0.48 / 0.46 / 0.56|
+|DominoRoom / Studio|Morning（旧 Clockwork 云海、Walnut 停用）|不使用|不使用|0.48 / 0.46 / 0.56|
 |CockroachesSeaMaterials/Moonroom|RoomSoft/SoftFloor|25 / 9 / 0.40 / 0.105|0.083|0.43 / 0.47 / 0.55|
 |BlackAndWhite/Astrarium|同目录 BlueHour、Twilight|23 / 12 / 0.07 / 0.12|0.035|0.39 / 0.43 / 0.56|
 |Climbing|同目录 Highland|40 / 19 / 0.31 / 0.27|0.145|0.43 / 0.51 / 0.61|
@@ -261,11 +271,23 @@ Mission 仍为 548×204。标题、说明、目标从上到下分别占 15–61�
 - 单人、人机和主机共用场景判定，客机根据同帧存活角色位置显示下沉，以 Owners 确认翻色；首帧直接对齐，不播放补翻。未新增协议字段，短于快照间隔的踩踏可能在客机上不可见。归属和计分不等待动画完成。再踩时先恢复已确认的一面，再执行下压。
 - 回归：`TileRules`、`CheckTileGame`、`FourSeatsGuestUsesOriginalViewsAndWaitsForHost`，另查白墙曝光、倒角高光、相机近侧、两人交替离格、倒地、快速折返、同色回落和技能避让。
 
+### MoonKeeper：抛射滚动弹幕
+
+- 默认动态模式下，`MoonKeeperSkills.asset` 从五条 `Cast*.playable` 选一条，原 `BulletPatternTrack` 仍是唯一发射源。每条只绑定根 Transform、引用一个原始弹幕模板。`BossPerformance` 按首波、波间隔、末波、0.25 秒释放余韵及收势长度采样主体与环饰；石膏蓄力球只有网格和材质，不参与碰撞或弹体同步。每帧由基准姿态计算，不累计缩放。固定模式才使用 `MoonKeeper.playable` 与 MoonPulse，滚石原定在 1.25、7.25、13.25 秒。
+- 黑白块在采样后给主体和环饰叠加悬浮偏移（世界 Y=4.5，振幅 0.15，周期 3 秒）。`IVisualEmitter.VisualOrigin` 只对匹配做梦人根位置的发射请求补足视觉偏移（包括发射轨求值期间）；普通弹发射根不抬升。切招不重置悬浮时钟。暂停和对局结束分别冻结或释放演出；收势不回收已经发出的弹幕。
+- 场景协议 `0xD208`：黑白块每帧在 `PatternTime` 后增加技能编号（1 字节，0 表示待机）与技能局部时间（4 字节）。动态模式的 `PatternTime` 是连续悬浮时钟，固定模式仍为导演时间。主端控制选择、发射与伤害；客机只按最新完整状态采样动作，绝不启动技能发射轨。主客机需使用同版本游戏与配置。回归用 `MoonKeeperChoosesAndTelegraphsBeforeFiring`、`FourSeatsGuestUsesOriginalViewsAndWaitsForHost`，固定模式用 `TimelinePlaybackAndSeeking`。
+- `BulletConfigTable` 的 21 号为 `patternOnly`，`ParabolicRoll` 是共享无状态策略。`PatternRuntime` 通过 `IPatternShotStrategy` 调用特殊发射，提供创建、计时与无伤害预警接口。`ParabolicRollStrategy.Spawn` 把 `EachPlayer` 生成点作为锁定的 XZ，按球半径向场内限制落点；射线取 land 高度，球心再抬升半径。地图未提供边界时使用层的 `randomBounds`。`DataBullet` 保存每球状态，禁用普通触发器和物理驱动，只由战斗时钟推进。默认 1.5 秒飞行，位置为 `Lerp(起点, 落点, t) + up × 4 × 2.5 × t × (1−t)`；跨过落地时刻的余时继续滚动。落点圈只表达半径 0.8 的球体投影，不单独扣血。
+- 落地与滚动分别取层伤害和子弹表伤害（均为 1）。水平扫段按球半径加角色半径检测，连续重叠只伤一次；实际推离或自然离开超过接触距离 0.05 后可重新命中。侧推沿滚动方向的垂线，优先近侧，中心线选择空间大的一侧，留 0.2 间距并复用 Layer 7 墙体检测。不同球独立。默认每秒滚 5 单位，角位移为路程除以半径，外缘触边回池，`shatterAtEdge` 只控制碎裂表现。
+- `DataBullet.ReportGroundSegment` 仅把标记 `isPhysical` 且允许地面交互的接地轨迹传给 `IPhysicalProjectileField.GroundSegment`。每颗弹体独立记录上一格，回池清空。滚石落地提交零长度段，滚动时提交球心线段，空中不提交。`BlackAndWhiteScore` 按网格边界穿越顺序标记格子，同球停留不重复、同帧多球合并。站立保护、末人离格和技能（包括冲突保色）先于中立反色；用原计分、翻砖、瓷墙倒影和 `Owners` 更新，不按球宽扫邻格。
+- `PlasterRollShell` 使用 `MyShader/PlasterRoll` 的物体空间颗粒、主光和阴影；粉尘及碎片使用独立世界空间粒子，球体回池后仍可播完。主机结算命中和翻格，客机用原弹体位姿、`Area`、`PatternTime` 和 `Owners` 表现。协议不传每球尺寸或销毁原因：客机模型按默认半径 0.8 制作，正常快照中根据贴地、接近边界且消失近似播放碎裂；丢帧可能漏播。不使用碎裂表现判定命中。
+- 回归：`PlasterRollLocksTargetsPushesAndRecycles`、`TimelinePlaybackAndSeeking`、`DreamerTelegraphsReachGuests` 和 `TileRules`。实机核对首轮对每位存活角色各投一球、躲开后落点不追踪、靠墙连续接触、回到球前再次受伤、触边回收，以及双方看到的翻色和比分一致。
+
 ## 关卡相机：俯视和第三人称
 
-- `MapConfigTable` 每关 `arena.cameraMode`：TopDown（0，旧配置默认）沿用正交取景、地图边界和原俯角；ThirdPerson（1）使用 `thirdPerson` 透视参数。开局 `MapSceneBuilder.BuildCamera` 配置同一台 `ArenaCameraFollow`，不改游戏模式或网络数据。黑白块默认距离 8、俯角 30°、水平角 0°、垂直 FOV 60°、观察高度 1.2、前方预留 1.5、平滑 0.12 秒、鼠标灵敏度 0.18 度/像素。改表后重进战斗。
-- 第三人称战斗自动锁定并隐藏指针，直接读取鼠标增量，水平环绕、垂直俯仰（18°–60°）。捕获首帧忽略增量，失焦、暂停、倒地、联机退出确认和解绑时释放。单机和联机本机采集共用当前帧水平朝向：WASD 转为世界 XZ，瞄准点取角色沿镜头水平前向 50 单位，不受跟随延迟、俯仰、避障和受击震动影响。AI 和主机模拟不二次变换。俯视沿用鼠标位置射线拾取地面，扣除震动位移。
-- 避障从角色观察点到正常镜头高度构造竖直胶囊（半径 0.25），向理想机位水平扫过第 7 层，命中距离减 0.05 作为期望水平距离。只收缩 XZ，离墙后按平滑时间恢复。俯角由鼠标控制，避障不改变旋转或 FOV；相对角色的高度 `H = targetHeight + distance × sin(pitch)`，默认 5.2。黑白块可隐藏的外墙允许镜头退到墙外。为避免角色滑出画面，遇到该外墙时沿镜头水平前向的深度下限为 `max(minDistance, H / tan(min(89°, pitch + 0.72 × FOV / 2)))`，不超过当前无障碍机位的深度。默认俯角 30° 时，水平距离从约 5.43 缩至约 4.12。仅对棋盘根节点（含 `lattices`）下的 `wall` 使用该下限；其他实体仍优先避障，极近时可能裁掉角色脚部。白瓷视觉墙不是物理碰撞墙，主相机透视渲染期间单独隐藏眼睛所在外侧的近墙和灯板模型，渲染后恢复；灯板仍参与柔光与倒影。角色倒影按眼睛到角色镜像顶点的连线与 Y=0 的交点投到棋盘，正交沿用平行投影。透视 HUD 避让按目标深度换算屏幕尺寸。
+- `MapConfigTable` 每关 `arena.cameraMode`：TopDown（0，旧配置默认）沿用正交取景、地图边界和原俯角；ThirdPerson（1）使用 `thirdPerson` 透视参数。开局 `MapSceneBuilder.BuildCamera` 配置同一台 `ArenaCameraFollow`，不改游戏模式或网络数据。黑白块默认臂长 8、俯角 30°、水平角 0°、垂直 FOV 60°、观察高度 1.2、离墙恢复时间常数 0.12 秒、鼠标灵敏度 0.18 度/像素。改表后重进战斗。
+- 第三人称战斗自动锁定并隐藏指针，直接读取鼠标增量，水平环绕、垂直俯仰（地图 `thirdPerson.minPitch` / `maxPitch` 同时约束初始值与输入；黑白块 −5°～60°，0° 为平视）。向上看时，启用避障的弹簧臂同时扫掠 `land` 地面和墙壁，黑白块额外按 `lattices` 的世界高度限制臂长，防止从砖缝穿地。遇阻只缩短臂长，不改变角度。捕获首帧忽略增量，失焦、暂停、倒地、联机退出确认和解绑时释放。单机和联机本机采集共用当前帧水平朝向：WASD 转为世界 XZ，瞄准点取角色沿镜头水平前向 50 单位，不受跟随延迟、俯仰、避障和受击震动影响。AI 和主机模拟不二次变换。俯视沿用鼠标位置射线拾取地面，扣除震动位移。
+- Spring Arm：观察点固定在角色位置上方 `targetHeight`，机位为 `观察点 − 镜头前向 × 当前臂长`。取消第三人称的固定前移和横向跟随滞后，移动、避障和受击均不改变观察点的屏幕中心位置。鼠标决定旋转，避障不改 FOV。默认 30° 时臂长从 8 缩到 2，相对高度从 5.2 降到 2.2。受击只沿臂短促推近，不偏移水平瞄准。
+- 从观察点沿镜头后向对第 7 层做 SphereCast，球半径取配置值（默认 0.25）与镜头到近平面角点距离的较大值，命中后留 0.05 间隙。黑白块另按不含额外留白的棋盘内沿限制臂长，取两者较短值。受阻立即收短，离墙指数恢复。第三人称近裁面为 0.1，过近的模型由相机自然裁切，不专门隐藏本机角色；此裁切同样作用于其他贴近镜头的几何体。切回俯视恢复原近裁面。白瓷墙始终保留，主相机透视渲染期间仅临时隐藏灯板模型；灯板仍参与柔光与倒影。角色倒影按眼睛到角色镜像顶点的连线与 Y=0 的交点投到棋盘，正交沿用平行投影。透视 HUD 避让按目标深度换算屏幕尺寸。
 - 回归：三种宽高比、贴四墙及角落转向、切回俯视、受击时瞄准、暂停退出光标、主客机各自旋转和移动。检查脚下预警、近身及身后弹幕，第三人称并不保证能看见身后所有来弹。
 
 ## 接入与验收

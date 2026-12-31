@@ -265,6 +265,18 @@ namespace Script
             velocity = Vector3.MoveTowards(velocity, target, rate * dt);
             if (velocity == target) reversing = false;
             Vector3 displacement = velocity * dt + (startVelocity - velocity) * (0.5f * rampTime);
+            MoveWithWalls(displacement);
+        }
+
+        internal void PushAside(Vector3 side, float distance)
+        {
+            float along = Vector3.Dot(velocity, side);
+            if (along < 0f) velocity -= side * along;
+            MoveWithWalls(side * distance);
+        }
+
+        private void MoveWithWalls(Vector3 displacement)
+        {
             Vector3 position = player.transform.position;
             for (int i = 0; i < 3 && displacement.sqrMagnitude > 1e-10f; i++)
             {

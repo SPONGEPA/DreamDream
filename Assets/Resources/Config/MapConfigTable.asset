@@ -97,12 +97,27 @@ MonoBehaviour:
       wallColor: {r: 0.24, g: 0.17, b: 0.12, a: 1}
       playerNum: 1
       playerSpawnDistance: 18
-      dreamerSpawnPosition: {x: 0, y: 0, z: -30}
+      dreamerSpawnPosition: {x: 0, y: 0, z: 28}
       dreamerShotPosition: {x: 0, y: 0, z: -30}
       enemySpawnPointNum: 4
       enemySpawnRadius: 16
+      cameraMode: 1
+      thirdPerson:
+        distance: 9
+        pitch: 7
+        minPitch: -10
+        maxPitch: 60
+        yaw: 0
+        faceDreamerOnStart: 1
+        fieldOfView: 70
+        targetHeight: 1.3
+        smoothTime: 0.12
+        sensitivity: 0.18
+        avoidObstacles: 1
+        collisionRadius: 0.25
+        confineToArena: 1
       cameraOffset: {x: 0, y: 26, z: -19}
-      cameraPitch: 56
+      cameraPitch: 34
       buildDifficultyButtons: 1
     parameters:
     - field: placeInterval
@@ -132,15 +147,15 @@ MonoBehaviour:
       thirdPerson:
         distance: 8
         pitch: 30
+        minPitch: -5
+        maxPitch: 60
         yaw: 0
         fieldOfView: 60
         targetHeight: 1.2
-        lookAhead: 1.5
         smoothTime: 0.12
         sensitivity: 0.18
         avoidObstacles: 1
         collisionRadius: 0.25
-        minDistance: 2.5
       artPrefabPosition: {x: 0, y: 3, z: 0}
       artPrefabRotationY: 0
       artPrefabScale: 1

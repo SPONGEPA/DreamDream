@@ -197,6 +197,28 @@ namespace Script.BulletSystemEditor
             layer.lifetime = Mathf.Max(0f, EditorGUILayout.FloatField(new GUIContent("存续时长（秒）", "0 使用原回收规则"), layer.lifetime));
         }
 
+        private static BulletConfig RollConfig(EmitLayer layer)
+        {
+            if (layer == null || layer.IsWarning || layer.bulletId <= 0) return null;
+            var config = BulletConfigDatabase.Get(layer.bulletId);
+            return config?.moveType == BulletMoveType.ParabolicRoll ? config : null;
+        }
+
+        private static void DrawRoll(EmitLayer layer)
+        {
+            EditorGUILayout.LabelField("抛射与滚动", EditorStyles.miniBoldLabel);
+            layer.flightTime = Mathf.Clamp(EditorGUILayout.FloatField("飞行时长（秒）", layer.flightTime), .1f, DreamNet.BattleFrame.MaxAreaDuration);
+            layer.arcHeight = Mathf.Max(0f, EditorGUILayout.FloatField("抛物线高度", layer.arcHeight));
+            layer.rollRadius = Mathf.Clamp(EditorGUILayout.FloatField("滚石半径", layer.rollRadius), .1f, DreamNet.BattleFrame.MaxAreaRadius);
+            layer.landingDamage = Mathf.Max(0, EditorGUILayout.IntField("落地伤害", layer.landingDamage));
+            layer.showLandingWarning = EditorGUILayout.Toggle("显示落点预警", layer.showLandingWarning);
+            layer.sidePush = EditorGUILayout.Toggle("侧推玩家", layer.sidePush);
+            using (new EditorGUI.DisabledScope(!layer.sidePush))
+                layer.pushClearance = Mathf.Max(0f, EditorGUILayout.FloatField("侧推额外间距", layer.pushClearance));
+            layer.shatterAtEdge = EditorGUILayout.Toggle("边缘破碎", layer.shatterAtEdge);
+            EditorGUILayout.HelpBox("选择「每位存活玩家」和 Single 可从发射器向每人投一颗。速度覆盖控制落地后的滚速，无需另加预警攻击层。", MessageType.Info);
+        }
+
         private static GameObject EffectSlot(string title, GameObject effect)
         {
             var value = (GameObject)EditorGUILayout.ObjectField(title, effect, typeof(GameObject), false);
@@ -269,6 +291,10 @@ namespace Script.BulletSystemEditor
                 layer.anchor = (EmitAnchor)EditorGUILayout.EnumPopup("位置锚点", layer.anchor);
                 layer.originOffset = EditorGUILayout.Vector3Field("锚点偏移", layer.originOffset);
                 DrawBulletSource(layer);
+                var config = layer.bulletId > 0 ? BulletConfigDatabase.Get(layer.bulletId) : null;
+                if (config?.isPhysical == true)
+                    layer.interactWithGround = EditorGUILayout.Toggle("与地面交互", layer.interactWithGround);
+                if (config?.moveType == BulletMoveType.ParabolicRoll) DrawRoll(layer);
                 switch (layer.shape)
                 {
                     case EmitShape.Ring:
@@ -314,21 +340,34 @@ namespace Script.BulletSystemEditor
 
             if (m_Target != null && m_Target.UsesPlayers)
                 m_PlayerXZ = EditorGUILayout.Vector2Field("模拟玩家（X / Z）", m_PlayerXZ);
-            if (m_Target != null && m_Target.layers.Exists(layer => layer != null && layer.IsWarning))
+            if (m_Target != null)
             {
-                bool useMap = false, randomized = false;
-                float end = 0.1f;
+                bool useMap = false, randomized = false, hasRoll = false;
+                float end = 0f;
                 foreach (var layer in m_Target.layers)
                 {
-                    if (layer == null || !layer.IsWarning) continue;
-                    useMap |= layer.warningAnchor == WarningAnchor.Random && layer.useMapBounds;
-                    randomized |= layer.randomOffsetRadius > 0f || layer.warningAnchor == WarningAnchor.Random;
-                    end = Mathf.Max(end, (layer.WarningCount - 1) * layer.warningInterval + layer.warningSeconds);
+                    if (layer == null) continue;
+                    if (layer.IsWarning)
+                    {
+                        useMap |= layer.warningAnchor == WarningAnchor.Random && layer.useMapBounds;
+                        randomized |= layer.randomOffsetRadius > 0f || layer.warningAnchor == WarningAnchor.Random;
+                        end = Mathf.Max(end, (layer.WarningCount - 1) * layer.warningInterval + layer.warningSeconds);
+                    }
+                    else if (layer.UsesPlayers && RollConfig(layer) != null)
+                    {
+                        hasRoll = true;
+                        useMap |= layer.shatterAtEdge;
+                        end = Mathf.Max(end, layer.flightTime + 1f);
+                    }
                 }
                 if (useMap) m_Field = DrawBounds("模拟场地（默认黑白块）", m_Field);
                 if (randomized && GUILayout.Button("重新随机落点")) m_Seed++;
-                m_Progress = EditorGUILayout.Slider("波内时间（秒）", m_Progress * end, 0f, end) / end;
-                m_PreviewTime = m_Progress * end;
+                if (end > 0f)
+                {
+                    m_Progress = EditorGUILayout.Slider("波内时间（秒）", m_Progress * end, 0f, end) / end;
+                    m_PreviewTime = m_Progress * end;
+                }
+                if (hasRoll) EditorGUILayout.LabelField("白圈：滚石俯视投影   金圈：落点预警（预览至落地后 1 秒）", EditorStyles.miniLabel);
             }
 
             Rect canvas = GUILayoutUtility.GetRect(100, 4000, 200, 4000);
@@ -372,6 +411,43 @@ namespace Script.BulletSystemEditor
             Handles.EndGUI();
         }
 
+        // GenerateWave 的逐人出生点在抛滚模式下是锁定的落点，起点为发射器。
+        private void DrawRollPreview(BulletShot shot, BulletConfig config, Vector2 center)
+        {
+            var layer = shot.layer;
+            if (layer.lifetime > 0f && m_PreviewTime >= layer.lifetime) return;
+            float t = Mathf.Clamp01(m_PreviewTime / Mathf.Max(0.1f, layer.flightTime));
+            Vector2 target = new Vector2(shot.position.x, shot.position.z);
+            Vector2 direction = target.sqrMagnitude > 0.0001f ? target.normalized : new Vector2(shot.direction.x, shot.direction.z);
+            float speed = layer.speedOverride > 0f ? layer.speedOverride : config.speed;
+            Vector2 point = target * t + direction * (speed * Mathf.Max(0f, m_PreviewTime - layer.flightTime));
+            if (t >= 1f && layer.shatterAtEdge && !m_Field.Contains(point)) return;
+
+            Vector2 landing = WorldToCanvas(shot.position, center);
+            Vector2 ball = WorldToCanvas(new Vector3(point.x, 0f, point.y), center);
+            float radius = layer.rollRadius * m_PreviewScale;
+            using (new Handles.DrawingScope(Color.white))
+            {
+                if (m_ShowDirections)
+                {
+                    Handles.color = new Color(0.3f, 0.8f, 1f, 0.8f);
+                    Handles.DrawLine(center, landing);
+                    Vector2 from = t < 1f ? landing : ball;
+                    Handles.DrawLine(from, from + new Vector2(direction.x, -direction.y) * m_PreviewScale);
+                }
+                if (t < 1f && layer.showLandingWarning)
+                {
+                    Handles.color = new Color(1f, 0.85f, 0.34f);
+                    Handles.DrawWireDisc(landing, Vector3.forward, radius);
+                    Handles.DrawWireDisc(landing, Vector3.forward, radius * t);
+                }
+                Handles.color = Color.white;
+                Handles.DrawWireDisc(ball, Vector3.forward, radius);
+                if (t < 1f)
+                    GUI.Label(new Rect(ball.x + radius + 3f, ball.y - 9f, 110f, 18f), $"弧高 +{4f * layer.arcHeight * t * (1f - t):0.##}", EditorStyles.whiteMiniLabel);
+            }
+        }
+
         private void DrawShotsPreview(Rect canvas)
         {
             m_PreviewShots.Clear();
@@ -395,44 +471,31 @@ namespace Script.BulletSystemEditor
                     WarningRangeTemplateEditor.Outline(area.Range, at, m_PreviewScale, fill,
                         m_PreviewTime >= impact ? Color.white : new Color(1f, 0.85f, 0.34f));
                 }
-                GUI.EndGroup();
-                Handles.EndGUI();
-                if (m_Target.UsesPlayers)
-                {
-                    Vector2 at = WorldToCanvas(m_Targets[0], center);
-                    if (canvas.Contains(at))
-                        EditorGUI.DrawRect(new Rect(at.x - 4, at.y - 4, 8, 8), new Color(0.3f, 1f, 0.82f));
-                }
-            }
-
-            // 方向线
-            if (m_ShowDirections)
-            {
-                Handles.BeginGUI();
+                Vector2 localCenter = center - canvas.position;
                 Handles.color = new Color(0.3f, 0.8f, 1f, 0.8f);
                 foreach (BulletShot shot in m_PreviewShots)
                 {
-                    Vector2 p = WorldToCanvas(shot.position, center);
-                    if (!canvas.Contains(p))
+                    var roll = shot.layer.UsesPlayers ? RollConfig(shot.layer) : null;
+                    if (roll != null)
                     {
+                        DrawRollPreview(shot, roll, localCenter);
                         continue;
                     }
-                    Vector3 d = shot.direction.normalized;
-                    Vector2 tip = p + new Vector2(d.x, -d.z) * (m_PreviewScale * 0.7f);
-                    Handles.DrawLine(new Vector3(p.x, p.y), new Vector3(tip.x, tip.y));
+                    Vector2 p = WorldToCanvas(shot.position, localCenter);
+                    if (m_ShowDirections)
+                    {
+                        Vector3 d = shot.direction.normalized;
+                        Handles.DrawLine(p, p + new Vector2(d.x, -d.z) * (m_PreviewScale * 0.7f));
+                    }
+                    EditorGUI.DrawRect(new Rect(p.x - 3, p.y - 3, 6, 6), new Color(1f, 0.4f, 0.4f, 1f));
                 }
-                Handles.EndGUI();
-            }
-
-            // 出生点
-            foreach (BulletShot shot in m_PreviewShots)
-            {
-                Vector2 p = WorldToCanvas(shot.position, center);
-                if (!canvas.Contains(p))
+                if (m_Target.UsesPlayers)
                 {
-                    continue;
+                    Vector2 at = WorldToCanvas(m_Targets[0], localCenter);
+                    EditorGUI.DrawRect(new Rect(at.x - 4, at.y - 4, 8, 8), new Color(0.3f, 1f, 0.82f));
                 }
-                EditorGUI.DrawRect(new Rect(p.x - 3, p.y - 3, 6, 6), new Color(1f, 0.4f, 0.4f, 1f));
+                GUI.EndGroup();
+                Handles.EndGUI();
             }
 
             string legend = m_Target.UsesPlayers ? "黄：发射器   绿：模拟玩家" : "黄：发射器";
